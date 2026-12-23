@@ -45,9 +45,9 @@ input:focus-visible {
   background: #F5F2ED;
   padding:
     env(safe-area-inset-top)
-    max(20px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-right))
     calc(112px + env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
+    max(14px, env(safe-area-inset-left));
 }
 
 .home-content {
@@ -56,52 +56,78 @@ input:focus-visible {
 }
 
 .editorial-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 2px 24px;
+  padding: 36px 0 16px;
 }
 
-.editorial-header h1 {
-  margin: 0;
-  font-size: clamp(2.4rem, 11vw, 3.55rem);
+.masthead-menu {
+  height: 44px;
+  margin-left: 10px;
+}
+
+.masthead-menu .toolbar-icon-button {
+  width: 44px;
+  min-height: 44px;
+}
+
+.editorial-title {
+  margin: 4px 0 0 20px;
+  font-size: clamp(3.6rem, 19.5vw, 5rem);
   font-weight: 500;
-  letter-spacing: -0.065em;
-  line-height: 0.98;
+  letter-spacing: -0.025em;
+  line-height: 0.75;
+}
+
+.title-first-line {
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 12vw, 50px);
+}
+
+.title-second-line {
+  display: block;
+  margin-top: -12px;
+  margin-left: clamp(8px, 5.5vw, 23px);
 }
 
 .star-logo {
-  width: 52px;
-  height: 52px;
+  width: clamp(70px, 20vw, 84px);
+  height: clamp(70px, 20vw, 84px);
   flex: 0 0 auto;
+  transform: translateY(-27px);
   color: #18181B;
 }
 
 .inventory-toolbar {
   display: flex;
-  min-height: 58px;
+  min-height: 0;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid rgb(24 24 27 / 12%);
-  padding: 8px 0 12px;
+  padding: 46px 0 10px;
 }
 
 .inventory-summary {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
+  flex-direction: column;
+  align-items: flex-start;
   margin: 0;
+  padding-left: 20px;
   color: #18181B;
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: 1.18rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
-.summary-separator {
-  opacity: 0.48;
+.medium-label {
+  white-space: nowrap;
+}
+
+.color-count {
+  color: #71717A;
+  font-size: 0.95rem;
+  line-height: 1.35;
 }
 
 .inline-toolbar {
@@ -121,7 +147,7 @@ input:focus-visible {
 .toolbar-icon-button,
 .display-button {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 50px;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
@@ -136,15 +162,20 @@ input:focus-visible {
 }
 
 .toolbar-icon-button {
-  width: 42px;
+  width: 48px;
   border-radius: 50%;
+}
+
+.toolbar-icon-button.search-action,
+.display-button {
+  border-color: #D0CCD4;
 }
 
 .display-button {
   gap: 7px;
-  padding: 0 14px;
+  padding: 0 15px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.91rem;
   font-weight: 500;
 }
 
@@ -240,6 +271,11 @@ input:focus-visible {
   width: 40px;
 }
 
+.floating-toolbar .toolbar-icon-button.search-action,
+.floating-toolbar .display-button {
+  border-color: transparent;
+}
+
 .floating-toolbar .display-button {
   padding-inline: 12px;
 }
@@ -315,7 +351,7 @@ input:focus-visible {
 }
 
 .inventory-section {
-  padding-top: 20px;
+  padding-top: 8px;
 }
 
 .result-count {
@@ -341,19 +377,25 @@ input:focus-visible {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   overflow: hidden;
   box-shadow: inset 0 1px rgb(255 255 255 / 18%);
 }
 
 .supply-card-list {
-  min-height: 176px;
-  border-radius: 28px 28px 8px 8px;
-  padding: 21px 23px 20px;
+  min-height: 172px;
+  justify-content: flex-start;
+  border-radius: 30px 30px 0 0;
+  padding: 23px 20px 20px;
 }
 
 .supply-card-list + .supply-card-list {
-  margin-top: -22px;
+  margin-top: -58px;
+}
+
+.supply-card-list:last-child {
+  border-bottom-right-radius: 28px;
+  border-bottom-left-radius: 28px;
 }
 
 .supply-card-grid {
@@ -362,34 +404,19 @@ input:focus-visible {
   padding: 16px 15px 17px;
 }
 
-.card-topline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  opacity: 0.8;
-}
-
-.card-medium,
-.card-wear {
-  font-size: 0.73rem;
-  font-weight: 500;
-  letter-spacing: 0.035em;
-}
-
 .supply-card h2 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 1.85rem;
+  font-size: clamp(2.4rem, 11vw, 3rem);
   font-weight: 400;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
 }
 
 .supply-card p {
-  margin: 7px 0 0;
-  font-size: 0.78rem;
-  opacity: 0.82;
+  margin: 3px 0 0;
+  font-size: 0.91rem;
+  opacity: 0.86;
 }
 
 .supply-card-grid h2 {
@@ -531,12 +558,12 @@ input:focus-visible {
   }
 
   .editorial-header {
-    padding-top: 34px;
-    padding-bottom: 32px;
+    padding-top: 36px;
+    padding-bottom: 16px;
   }
 
   .inventory-section {
-    padding-top: 25px;
+    padding-top: 8px;
   }
 }
 

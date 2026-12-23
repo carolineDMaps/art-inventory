@@ -62,51 +62,54 @@ function App() {
     setOpenPopover(null)
   }
 
+  const menuControl = (
+    <div className="popover-anchor">
+      <button
+        aria-expanded={openPopover === 'menu'}
+        aria-label="Ouvrir le menu"
+        className="toolbar-icon-button"
+        onClick={() => setOpenPopover(openPopover === 'menu' ? null : 'menu')}
+        type="button"
+      >
+        <Menu aria-hidden="true" size={28} strokeWidth={2.5} />
+      </button>
+      <AnimatePresence>
+        {openPopover === 'menu' && (
+          <motion.div
+            animate={{ opacity: 1, y: 0 }}
+            className="toolbar-popover menu-popover"
+            exit={{ opacity: 0, y: -4 }}
+            initial={{ opacity: 0, y: -4 }}
+            role="menu"
+            transition={{ duration: 0.16 }}
+          >
+            <button
+              className="popover-item"
+              onClick={() => {
+                setOpenPopover(null)
+                setSearchOpen(false)
+                setSearchTerm('')
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Inventaire
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+
   const controls = (
     <div className="toolbar-controls">
-      <div className="popover-anchor">
-        <button
-          aria-expanded={openPopover === 'menu'}
-          aria-label="Ouvrir le menu"
-          className="toolbar-icon-button"
-          onClick={() => setOpenPopover(openPopover === 'menu' ? null : 'menu')}
-          type="button"
-        >
-          <Menu aria-hidden="true" size={20} strokeWidth={1.8} />
-        </button>
-        <AnimatePresence>
-          {openPopover === 'menu' && (
-            <motion.div
-              animate={{ opacity: 1, y: 0 }}
-              className="toolbar-popover menu-popover"
-              exit={{ opacity: 0, y: -4 }}
-              initial={{ opacity: 0, y: -4 }}
-              role="menu"
-              transition={{ duration: 0.16 }}
-            >
-              <button
-                className="popover-item"
-                onClick={() => {
-                  setOpenPopover(null)
-                  setSearchOpen(false)
-                  setSearchTerm('')
-                }}
-                role="menuitem"
-                type="button"
-              >
-                Inventaire
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
+      {isScrolled && menuControl}
       <div className="toolbar-spacer" />
 
       <button
         aria-expanded={searchOpen}
         aria-label={searchOpen ? 'Fermer la recherche' : 'Rechercher une couleur'}
-        className="toolbar-icon-button"
+        className="toolbar-icon-button search-action"
         onClick={openSearch}
         type="button"
       >
@@ -174,15 +177,24 @@ function App() {
     <main className="home-page">
       <div className="home-content">
         <header className="editorial-header">
-          <h1>Art Inventory</h1>
-          <img alt="" className="star-logo" src={starLogoUrl} />
+          <div aria-hidden={isScrolled} className="masthead-menu" inert={isScrolled}>
+            {menuControl}
+          </div>
+          <h1 aria-label="Art Inventory" className="editorial-title">
+            <span className="title-first-line">
+              <span>Art</span>
+              <img alt="" className="star-logo" src={starLogoUrl} />
+            </span>
+            <span className="title-second-line">Inventory</span>
+          </h1>
         </header>
 
         <section aria-label="Commandes de l’inventaire" className="inventory-toolbar">
           <p aria-live="polite" className="inventory-summary">
-            <span>{mediumLabel}</span>
-            <span aria-hidden="true" className="summary-separator">·</span>
-            <span>{supplies.length} {supplies.length === 1 ? 'couleur' : 'couleurs'}</span>
+            <span className="medium-label">{mediumLabel}</span>
+            <span className="color-count">
+              {supplies.length} {supplies.length === 1 ? 'couleur' : 'couleurs'}
+            </span>
           </p>
           <AnimatePresence initial={false} mode="wait">
             {isScrolled ? (
@@ -282,13 +294,9 @@ function App() {
                       }}
                       transition={{ layout: { type: 'spring', stiffness: 360, damping: 32 } }}
                     >
-                      <div className="card-topline">
-                        <span className="card-medium">{supply.medium}</span>
-                        <span className="card-wear">{supply.wearLevel}%</span>
-                      </div>
                       <div>
                         <h2>{supply.name}</h2>
-                        <p>{supply.brand}{supply.reference ? ` · ${supply.reference}` : ''}</p>
+                        <p>{metadata}</p>
                       </div>
                     </motion.article>
                   )
