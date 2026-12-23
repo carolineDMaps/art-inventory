@@ -21,15 +21,15 @@
 - [x] Créer le hook `useInventory` synchronisé automatiquement avec `localStorage`
 
 ## Étape 2 — Home Page (Le Nuancier) & État au Scroll
-- [ ] Créer le Header éditorial (`Art Inventory` + illustration étoile SVG + compteur `Oil pastels · X couleurs`)
-- [ ] Coder la **Vue Liste** (cartes empilées façon intercalaires avec coins supérieurs arrondis, chevauchement vertical, contraste auto)
-- [ ] Coder la **Vue Grille** (2 colonnes avec nom + référence, contraste auto)
-- [ ] Implémenter le comportement au scroll (`scrollY > 140px`) : passage fluide des boutons Burger, Loupe et `Affichage` en boutons flottants sombres surélevés (`#1A191C` + micro-bordure claire)
-- [ ] Ajouter le bouton flottant `+` (FAB) fixe en bas à droite
-- [ ] Coder l'Empty State (boutons *"Charger 8 pastels d'exemple"* et *"Ajouter ma première couleur"*)
+- [x] Créer le Header éditorial (`Art Inventory` + illustration étoile SVG + compteur `Oil pastels · X couleurs`)
+- [x] Coder la **Vue Liste** (cartes empilées façon intercalaires avec coins supérieurs arrondis, chevauchement vertical, contraste auto)
+- [x] Coder la **Vue Grille** (2 colonnes avec nom + référence, contraste auto)
+- [x] Implémenter le comportement au scroll (`scrollY > 140px`) : passage fluide des boutons Burger, Loupe et `Affichage` en boutons flottants sombres surélevés (`#1A191C` + micro-bordure claire)
+- [x] Ajouter le bouton flottant `+` (FAB) fixe en bas à droite
+- [x] Coder l'Empty State (boutons *"Charger 8 pastels d'exemple"* et *"Ajouter ma première couleur"*)
+- [x] Implémenter la recherche instantanée par nom, marque ou référence
 
-## Étape 3 — Recherche & Bottom Sheet « Affichage »
-- [ ] Implémenter le déploiement de la barre de recherche au tap sur la Loupe (filtrage temps réel sur `name`, `brand`, `reference`)
+## Étape 3 — Bottom Sheet « Affichage »
 - [ ] Créer la Bottom Sheet compacte **Affichage** avec Framer Motion
 - [ ] Connecter le *Segmented Control* (`Liste` | `Grille`) et les 3 tris (`Nuances`, `Usure` croissant, `Marque` A-Z)
 
