@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Jost", sans-serif;
+  --color-cream: #F5F2ED;
+  --color-surface-dark: #1A191C;
+  --color-ink-dark: #18181B;
+}
+
+:root {
+  font-family: "Jost", sans-serif;
+  color: #18181B;
+  background: #F5F2ED;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+input,
+textarea,
+select {
+  font-size: 16px;
+}

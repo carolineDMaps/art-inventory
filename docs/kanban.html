@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Art Inventory — Product Backlog & Roadmap</title>
+
+  <!-- Google Fonts : Jost -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Jost', 'sans-serif'],
+          },
+          colors: {
+            linen: '#F5F0EB',
+            linenDark: '#ECE5DD',
+            borderSubtle: '#E6DFD7',
+            charcoal: '#18181B',
+            charcoalSurface: '#27272A',
+            pastel: {
+              salmon: '#FFC1BC',
+              opale: '#007A78',
+              velvet: '#5B189A',
+              lemon: '#738C40',
+              cobalt: '#2471A3',
+              indian: '#E56B63',
+              aubergine: '#4A2545'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F5F0EB;
+      color: #18181B;
+      font-family: 'Jost', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Barres de défilement discrètes et éditoriales */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6CEC4;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B8AEA2;
+    }
+
+    /* Styles Drag & Drop */
+    .kanban-card {
+      transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .kanban-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(24, 24, 27, 0.09);
+      border-color: #CFC6BC;
+    }
+    .kanban-card.dragging {
+      opacity: 0.45;
+      transform: rotate(2deg) scale(0.98);
+    }
+    .drop-zone-active {
+      background-color: rgba(24, 24, 27, 0.04);
+      border-color: #18181B !important;
+    }
+
+    /* Animation tiroir / Bottom sheet sombre */
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-charcoal selection:text-linen">
+
+  <!-- ================= HEADER ÉDITORIAL ================= -->
+  <header class="w-full border-b border-borderSubtle bg-linen/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-5">
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
+        
+        <!-- Marque + Étoile géométrique 8 branches SVG -->
+        <div class="flex items-start sm:items-center gap-4">
+          <div class="flex items-center gap-3">
+            <div>
+              <div class="flex items-center gap-3">
+                <h1 class="text-3xl sm:text-4xl font-medium tracking-tight text-charcoal leading-none">
+                  Art Inventory
+                </h1>
+                <!-- Étoile géométrique filaire à 8 branches avec points aux extrémités -->
+                <svg class="w-9 h-9 text-charcoal shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                  <!-- 4 lignes traversantes = 8 branches -->
+                  <line x1="32" y1="8" x2="32" y2="56" stroke="currentColor" stroke-width="1.5"/>
+                  <line x1="8" y1="32" x2="56" y2="32" stroke="currentColor" stroke-width="1.5"/>
+                  <line x1="15" y1="15" x2="49" y2="49" stroke="currentColor" stroke-width="1.5"/>
+                  <line x1="49" y1="15" x2="15" y2="49" stroke="currentColor" stroke-width="1.5"/>
+                  <!-- Points aux 8 extrémités -->
+                  <circle cx="32" cy="8" r="2.3" fill="currentColor"/>
+                  <circle cx="32" cy="56" r="2.3" fill="currentColor"/>
+                  <circle cx="8" cy="32" r="2.3" fill="currentColor"/>
+                  <circle cx="56" cy="32" r="2.3" fill="currentColor"/>
+                  <circle cx="15" cy="15" r="2.3" fill="currentColor"/>
+                  <circle cx="49" cy="49" r="2.3" fill="currentColor"/>
+                  <circle cx="49" cy="15" r="2.3" fill="currentColor"/>
+                  <circle cx="15" cy="49" r="2.3" fill="currentColor"/>
+                </svg>
+              </div>
+              <p class="text-sm text-zinc-600 mt-1">
+                Product Backlog & Roadmap · <span id="totalCountLabel" class="font-medium text-charcoal">25 fonctionnalités</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jauge de progression MVP V1 + Actions globales -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+          
+          <!-- Jauge MVP V1 -->
+          <div class="bg-white border border-borderSubtle rounded-2xl px-4 py-2.5 min-w-[240px] shadow-sm">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-medium text-charcoal flex items-center gap-1.5">
+                <span class="inline-block w-2 h-2 rounded-full bg-pastel-opale"></span>
+                Progression V1 — MVP
+              </span>
+              <span id="mvpProgressText" class="font-semibold text-charcoal">0% (0/19)</span>
+            </div>
+            <div class="w-full h-2 bg-linenDark rounded-full overflow-hidden">
+              <div id="mvpProgressBar" class="h-full bg-charcoal rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Boutons d'action -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="exportCsvBtn" type="button"
+              class="px-3.5 py-2.5 rounded-full border border-borderSubtle bg-white hover:bg-linenDark text-xs sm:text-sm font-medium text-charcoal transition flex items-center gap-1.5 shadow-sm"
+              title="Télécharger le CSV mis à jour pour Google Sheets">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Exporter CSV</span>
+            </button>
+
+            <button id="resetBtn" type="button"
+              class="px-3 py-2.5 rounded-full border border-transparent hover:border-borderSubtle hover:bg-white/70 text-xs text-zinc-500 hover:text-charcoal transition"
+              title="Réinitialiser avec les 25 fonctionnalités d'origine">
+              Réinitialiser
+            </button>
+
+            <button id="newFeatureBtn" type="button"
+              class="px-4 py-2.5 rounded-full bg-charcoal hover:bg-zinc-800 text-linen text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span>Nouvelle feature</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ================= BARRE DE CONTRÔLES : VUES + FILTRES + RECHERCHE ================= -->
+      <div class="mt-5 pt-4 border-t border-borderSubtle/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Segmented Control : Kanban / Roadmap -->
+          <div class="inline-flex p-1 rounded-full bg-linenDark border border-borderSubtle" role="tablist">
+            <button id="viewKanbanBtn" type="button"
+              class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition bg-charcoal text-linen shadow-sm">
+              Vue Kanban
+            </button>
+            <button id="viewRoadmapBtn" type="button"
+              class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition text-zinc-700 hover:text-charcoal">
+              Vue Roadmap
+            </button>
+          </div>
+
+          <!-- Filtres rapides par Version (Pills) -->
+          <div id="versionPills" class="flex flex-wrap items-center gap-1.5">
+            <!-- Injecté dynamiquement en JS -->
+          </div>
+        </div>
+
+        <!-- Recherche + Filtre Priorité -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <!-- Sélecteur Priorité -->
+          <div class="relative">
+            <select id="priorityFilter"
+              class="w-full sm:w-auto appearance-none pl-3.5 pr-8 py-2 rounded-full bg-white border border-borderSubtle text-xs sm:text-sm text-charcoal font-medium focus:outline-none focus:border-charcoal cursor-pointer">
+              <option value="ALL">Toutes priorités</option>
+              <option value="P0 - Critique">P0 - Critique</option>
+              <option value="P1 - Haute">P1 - Haute</option>
+              <option value="P2 - Moyenne">P2 - Moyenne</option>
+              <option value="P3 - Basse">P3 - Basse</option>
+            </select>
+            <svg class="w-3.5 h-3.5 text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+
+          <!-- Champ Recherche -->
+          <div class="relative min-w-[230px]">
+            <svg class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="searchInput" type="text" placeholder="Rechercher (tri, swipe, PWA...)"
+              class="w-full pl-9 pr-8 py-2 rounded-full bg-white border border-borderSubtle text-sm text-charcoal placeholder-zinc-400 focus:outline-none focus:border-charcoal transition" />
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-charcoal p-0.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= CONTENU PRINCIPAL ================= -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-8 py-6">
+    
+    <!-- VUE 1 : KANBAN (4 colonnes) -->
+    <section id="kanbanView" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
+      <!-- Colonnes générées par JS -->
+    </section>
+
+    <!-- VUE 2 : ROADMAP PAR VERSION -->
+    <section id="roadmapView" class="hidden space-y-6">
+      <!-- Groupes de versions générés par JS -->
+    </section>
+
+  </main>
+
+  <!-- ================= MODALE / BOTTOM SHEET SOMBRE (#18181B) ================= -->
+  <div id="featureModalOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-charcoal text-linen w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-white/10 overflow-hidden animate-sheet max-h-[92vh] flex flex-col">
+      
+      <!-- Petite poignée style Bottom Sheet mobile -->
+      <div class="w-full flex justify-center pt-3 pb-1">
+        <div class="w-10 h-1 rounded-full bg-white/20"></div>
+      </div>
+
+      <!-- En-tête modale -->
+      <div class="px-6 pt-2 pb-4 flex items-center justify-between border-b border-white/10">
+        <div>
+          <span id="modalBadgeId" class="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">Détail feature</span>
+          <h2 id="modalTitleHeader" class="text-xl font-medium text-white">Modifier la fonctionnalité</h2>
+        </div>
+        <button id="closeModalBtn" type="button" class="w-9 h-9 rounded-full bg-charcoalSurface hover:bg-zinc-700 flex items-center justify-center text-zinc-300 hover:text-white transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Formulaire scrollable -->
+      <form id="featureForm" class="px-6 py-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="fieldId" />
+
+        <div>
+          <label for="fieldTitle" class="block text-xs text-zinc-400 mb-1.5">Nom de la fonctionnalité *</label>
+          <input id="fieldTitle" type="text" required placeholder="Ex : Tri chromatique intelligent (HSL)"
+            class="w-full px-4 py-2.5 rounded-full bg-charcoalSurface border border-white/10 text-base text-white placeholder-zinc-500 focus:outline-none focus:border-white/40" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="fieldVersion" class="block text-xs text-zinc-400 mb-1.5">Version</label>
+            <select id="fieldVersion"
+              class="w-full px-4 py-2.5 rounded-full bg-charcoalSurface border border-white/10 text-sm text-white focus:outline-none focus:border-white/40">
+              <option value="V1 - MVP">V1 - MVP</option>
+              <option value="V1.5 - Scan IA">V1.5 - Scan IA</option>
+              <option value="V2 - Atelier">V2 - Atelier</option>
+              <option value="V3 - Expansion">V3 - Expansion</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="fieldStatus" class="block text-xs text-zinc-400 mb-1.5">Statut</label>
+            <select id="fieldStatus"
+              class="w-full px-4 py-2.5 rounded-full bg-charcoalSurface border border-white/10 text-sm text-white focus:outline-none focus:border-white/40">
+              <option value="Backlog / Idées">Backlog / Idées</option>
+              <option value="À faire">À faire</option>
+              <option value="En cours">En cours</option>
+              <option value="Terminé">Terminé</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="fieldEpic" class="block text-xs text-zinc-400 mb-1.5">Lot / Epic</label>
+            <input id="fieldEpic" type="text" placeholder="Ex : 02. Home Page"
+              class="w-full px-4 py-2.5 rounded-full bg-charcoalSurface border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/40" />
+          </div>
+
+          <div>
+            <label for="fieldDomain" class="block text-xs text-zinc-400 mb-1.5">Écran / Domaine</label>
+            <input id="fieldDomain" type="text" placeholder="Ex : Home Page / UI"
+              class="w-full px-4 py-2.5 rounded-full bg-charcoalSurface border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/40" />
+          </div>
+        </div>
+
+        <div>
+          <label for="fieldPriority" class="block text-xs text-zinc-400 mb-1.5">Priorité</label>
+          <select id="fieldPriority"
+            class="w-full px-4 py-2.5 rounded-full bg-charcoalSurface border border-white/10 text-sm text-white focus:outline-none focus:border-white/40">
+            <option value="P0 - Critique">P0 - Critique</option>
+            <option value="P1 - Haute">P1 - Haute</option>
+            <option value="P2 - Moyenne">P2 - Moyenne</option>
+            <option value="P3 - Basse">P3 - Basse</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="fieldDetails" class="block text-xs text-zinc-400 mb-1.5">Détails UX & Techniques</label>
+          <textarea id="fieldDetails" rows="3" placeholder="Spécifications UX, règles WCAG, animations Framer Motion..."
+            class="w-full px-4 py-3 rounded-2xl bg-charcoalSurface border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/40 resize-none"></textarea>
+        </div>
+
+        <!-- Boutons Enregistrer + Supprimer fidèles à la Bottom Sheet Figma -->
+        <div class="pt-3 space-y-2.5">
+          <button type="submit"
+            class="w-full py-3 rounded-full bg-linen hover:bg-white text-charcoal font-semibold text-sm transition">
+            Enregistrer
+          </button>
+
+          <button id="deleteFeatureBtn" type="button"
+            class="hidden w-full py-2.5 rounded-full border border-white/20 hover:border-pastel-salmon hover:text-pastel-salmon text-zinc-300 font-medium text-sm transition">
+            Supprimer cette fonctionnalité
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODALE DE CONFIRMATION PERSONNALISÉE (Zéro alert/confirm natif) ================= -->
+  <div id="confirmOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-[60] hidden items-center justify-center p-4">
+    <div class="bg-charcoal text-linen w-full max-w-sm rounded-[24px] p-6 border border-white/10 shadow-2xl animate-sheet">
+      <h3 id="confirmTitle" class="text-lg font-medium text-white">Confirmer l'action</h3>
+      <p id="confirmMessage" class="text-sm text-zinc-300 mt-2 leading-relaxed"></p>
+      <div class="mt-6 flex items-center gap-2.5">
+        <button id="confirmCancelBtn" type="button"
+          class="flex-1 py-2.5 rounded-full border border-white/20 text-sm font-medium text-zinc-200 hover:bg-white/10 transition">
+          Annuler
+        </button>
+        <button id="confirmOkBtn" type="button"
+          class="flex-1 py-2.5 rounded-full bg-pastel-salmon text-charcoal text-sm font-semibold hover:opacity-95 transition">
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notification discret -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div class="bg-charcoal text-linen px-4 py-2.5 rounded-full shadow-lg border border-white/10 text-xs sm:text-sm flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-pastel-lemon"></span>
+      <span id="toastText">Modifications enregistrées</span>
+    </div>
+  </div>
+
+  <!-- ================= LOGIQUE JAVASCRIPT ================= -->
+  <script>
+    const STORAGE_KEY = 'art_inventory_product_backlog_v1';
+
+    // Les 25 fonctionnalités officielles du projet Art Inventory
+    const INITIAL_FEATURES = [
+      {
+        id: 'F-01',
+        version: 'V1 - MVP',
+        epic: '01. Fondations',
+        title: 'Setup React + Vite + Tailwind + Framer Motion + Police Jost',
+        domain: 'Technique / Design System',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: 'Tokens beige #F5F0EB, Bottom Sheet sombre #18181B, icônes SVG exportées de Figma.'
+      },
+      {
+        id: 'F-02',
+        version: 'V1 - MVP',
+        epic: '01. Fondations',
+        title: 'Modèle de données extensible & Persistance localStorage',
+        domain: 'Data',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Champ 'medium' fixé à 'Oil pastel' par défaut + 8 pastels d'exemple au 1er lancement."
+      },
+      {
+        id: 'F-03',
+        version: 'V1 - MVP',
+        epic: '01. Fondations',
+        title: 'Calcul automatique de contraste WCAG (texte noir ou blanc)',
+        domain: 'Design System / Accessibilité',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Appliqué au titre, sous-titre et à l'illustration filaire selon la luminance du code HEX."
+      },
+      {
+        id: 'F-04',
+        version: 'V1 - MVP',
+        epic: '02. Home Page',
+        title: 'Header éditorial Art Inventory + Compteur dynamique',
+        domain: 'Home Page',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Affiche le médium actif ('Oil pastels') et le nombre total de couleurs."
+      },
+      {
+        id: 'F-05',
+        version: 'V1 - MVP',
+        epic: '02. Home Page',
+        title: 'Vue Liste (cartes empilées façon nuancier)',
+        domain: 'Home Page',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Grands aplats superposés avec arrondis supérieurs, Nom, Marque, Réf et % d'usure."
+      },
+      {
+        id: 'F-06',
+        version: 'V1 - MVP',
+        epic: '02. Home Page',
+        title: 'Vue Grille (2 colonnes)',
+        domain: 'Home Page',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: 'Cartes compactes avec Nom et Référence pour balayer rapidement la collection.'
+      },
+      {
+        id: 'F-07',
+        version: 'V1 - MVP',
+        epic: '02. Home Page',
+        title: 'Comportement au scroll : contrôles flottants surélevés (MD3)',
+        domain: 'Home Page / Navigation',
+        priority: 'P1 - Haute',
+        status: 'À faire',
+        details: "Burger menu, Recherche et Affichage passent en boutons sombres flottants fixes au scroll + FAB '+' fixe."
+      },
+      {
+        id: 'F-08',
+        version: 'V1 - MVP',
+        epic: '02. Home Page',
+        title: 'Recherche instantanée (Nom, Marque, Référence)',
+        domain: 'Home Page',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Dépliée au tap sur l'icône loupe pour vérification rapide en magasin."
+      },
+      {
+        id: 'F-09',
+        version: 'V1 - MVP',
+        epic: '03. Affichage & Tris',
+        title: "Bottom Sheet compacte 'Affichage' (Switch Vue + Tris)",
+        domain: 'Home Page',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: 'Segmented control Liste/Grille + choix du tri actif.'
+      },
+      {
+        id: 'F-10',
+        version: 'V1 - MVP',
+        epic: '03. Affichage & Tris',
+        title: 'Tri chromatique intelligent par nuances (HSL)',
+        domain: 'Algorithme / Tri',
+        priority: 'P1 - Haute',
+        status: 'À faire',
+        details: 'Tri par défaut selon la roue chromatique (teinte/luminosité) avec neutres regroupés à la fin.'
+      },
+      {
+        id: 'F-11',
+        version: 'V1 - MVP',
+        epic: '03. Affichage & Tris',
+        title: "Tri par niveau d'usure croissant & par marque (A-Z)",
+        domain: 'Algorithme / Tri',
+        priority: 'P1 - Haute',
+        status: 'À faire',
+        details: 'Affiche les pastels les plus usés en haut pour faciliter le réassort en boutique.'
+      },
+      {
+        id: 'F-12',
+        version: 'V1 - MVP',
+        epic: '04. Ajout de couleur',
+        title: "Bottom Sheet sombre 'Ajouter une couleur'",
+        domain: 'Ajout / Formulaire',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: 'Saisie rapide : Nom, Marque (avec auto-complétion), Référence, Usure (100% par défaut).'
+      },
+      {
+        id: 'F-13',
+        version: 'V1 - MVP',
+        epic: '04. Ajout de couleur',
+        title: "Composant tactile d'usure '<<< %' au swipe",
+        domain: 'Composant UI',
+        priority: 'P1 - Haute',
+        status: 'À faire',
+        details: 'Swipe gauche/droite pour baisser/monter le % + remplissage visuel discret + fallback au tap (+/- 10%).'
+      },
+      {
+        id: 'F-14',
+        version: 'V1 - MVP',
+        epic: '04. Ajout de couleur',
+        title: 'Sélection couleur : Pipette sur photo + Sélecteur manuel HEX',
+        domain: 'Ajout / Caméra',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Pilule 'Identifier la couleur' -> 'Couleur identifiée ✓' après extraction photo ou choix manuel."
+      },
+      {
+        id: 'F-15',
+        version: 'V1 - MVP',
+        epic: '04. Ajout de couleur',
+        title: "Animation d'insertion chromatique à l'ajout",
+        domain: 'Micro-interaction',
+        priority: 'P2 - Moyenne',
+        status: 'À faire',
+        details: 'Auto-scroll vers la position chromatique et insertion animée légèrement inclinée (Framer Motion).'
+      },
+      {
+        id: 'F-16',
+        version: 'V1 - MVP',
+        epic: '05. Fiche Détail & Édition',
+        title: 'Fiche détail plein écran couleur + Illustration filaire',
+        domain: 'Fiche Détail',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: "Affiche Nom, Sous-titre technique, Notes, jauge '<<< %' éditable en direct et navigation ← / →."
+      },
+      {
+        id: 'F-17',
+        version: 'V1 - MVP',
+        epic: '05. Fiche Détail & Édition',
+        title: "Mode Édition ('Modifier la couleur') & Suppression",
+        domain: 'Fiche Détail / Édition',
+        priority: 'P0 - Critique',
+        status: 'À faire',
+        details: 'Ouvre la Bottom Sheet pré-remplie avec champ Notes + bouton Supprimer avec confirmation.'
+      },
+      {
+        id: 'F-18',
+        version: 'V1 - MVP',
+        epic: '06. Menu & PWA',
+        title: 'Burger Menu évolutif + Export / Import sauvegarde JSON',
+        domain: 'Menu / Data',
+        priority: 'P1 - Haute',
+        status: 'À faire',
+        details: 'Permet de sauvegarder et restaurer son inventaire sur un autre appareil.'
+      },
+      {
+        id: 'F-19',
+        version: 'V1 - MVP',
+        epic: '06. Menu & PWA',
+        title: 'Configuration PWA installable & mode hors-ligne',
+        domain: 'Technique / Mobile',
+        priority: 'P1 - Haute',
+        status: 'À faire',
+        details: 'vite-plugin-pwa, plein écran sur iOS/Android, safe areas et fonctionnement sans réseau en magasin.'
+      },
+      {
+        id: 'F-20',
+        version: 'V1.5 - Scan IA',
+        epic: '07. Reconnaissance IA',
+        title: 'Scan IA par photo (étiquette + bâtonnet -> fiche auto)',
+        domain: 'IA Multimodale',
+        priority: 'P1 - Haute',
+        status: 'Backlog / Idées',
+        details: 'Appel API Vision pour extraire automatiquement Marque, Réf, Nom FR, HEX estimé et phrase de description.'
+      },
+      {
+        id: 'F-21',
+        version: 'V2 - Atelier',
+        epic: '08. Palettes',
+        title: 'Création de Palettes personnalisées (façon Procreate / Pinterest)',
+        domain: 'Palettes',
+        priority: 'P2 - Moyenne',
+        status: 'Backlog / Idées',
+        details: 'Sélection multiple depuis le nuancier pour composer et nommer une palette pour un dessin.'
+      },
+      {
+        id: 'F-22',
+        version: 'V2 - Atelier',
+        epic: '08. Palettes',
+        title: 'Suggestions d’harmonies colorées basées sur le stock possédé',
+        domain: 'Palettes / IA',
+        priority: 'P3 - Basse',
+        status: 'Backlog / Idées',
+        details: "Propose complémentaires, analogues ou triades uniquement parmi les pastels réellement dans l'inventaire."
+      },
+      {
+        id: 'F-23',
+        version: 'V2 - Atelier',
+        epic: '09. Statistiques',
+        title: 'Page Statistiques & Dataviz de la collection',
+        domain: 'Burger Menu / Stats',
+        priority: 'P2 - Moyenne',
+        status: 'Backlog / Idées',
+        details: 'Répartition par familles de couleurs, par marques, ratio chaud/froid et alerte réassort (< 25%).'
+      },
+      {
+        id: 'F-24',
+        version: 'V3 - Expansion',
+        epic: '10. Multi-médiums',
+        title: 'Ouverture aux autres matériels (Gouache, Huile, Papiers, Pinceaux)',
+        domain: 'Architecture',
+        priority: 'P3 - Basse',
+        status: 'Backlog / Idées',
+        details: "Sélecteur de médium dans le header ou le menu + attributs spécifiques (symbole d'opacité ■ ◩ □)."
+      },
+      {
+        id: 'F-25',
+        version: 'V3 - Expansion',
+        epic: '11. Publication',
+        title: 'Encapsulation native iOS & Android via Capacitor',
+        domain: 'Distribution',
+        priority: 'P3 - Basse',
+        status: 'Backlog / Idées',
+        details: "Packaging du code React/Vite existant pour publication sur l'App Store et le Google Play Store."
+      }
+    ];
+
+    const STATUS_COLUMNS = [
+      { key: 'Backlog / Idées', label: 'Backlog / Idées', dot: '#5B189A' },
+      { key: 'À faire', label: 'À faire', dot: '#2471A3' },
+      { key: 'En cours', label: 'En cours', dot: '#E56B63' },
+      { key: 'Terminé', label: 'Terminé', dot: '#738C40' }
+    ];
+
+    const VERSIONS = [
+      { key: 'ALL', label: 'Toutes' },
+      { key: 'V1 - MVP', label: 'V1 - MVP', bg: '#007A78', text: '#FFFFFF', desc: 'Socle fonctionnel installable en PWA hors-ligne' },
+      { key: 'V1.5 - Scan IA', label: 'V1.5 - Scan IA', bg: '#5B189A', text: '#FFFFFF', desc: 'Reconnaissance automatique par photo via IA Vision' },
+      { key: 'V2 - Atelier', label: 'V2 - Atelier', bg: '#2471A3', text: '#FFFFFF', desc: 'Composition de palettes créatives & statistiques collection' },
+      { key: 'V3 - Expansion', label: 'V3 - Expansion', bg: '#738C40', text: '#FFFFFF', desc: 'Ouverture multi-médiums & publication App Store / Play Store' }
+    ];
+
+    // État applicatif
+    let state = {
+      features: [],
+      activeView: 'kanban', // 'kanban' | 'roadmap'
+      versionFilter: 'ALL',
+      priorityFilter: 'ALL',
+      searchQuery: '',
+      draggedId: null
+    };
+
+    // Styles des badges pastel avec contraste WCAG vérifié
+    function getVersionBadgeStyle(version) {
+      switch (version) {
+        case 'V1 - MVP':
+          return 'background-color:#007A78; color:#FFFFFF;'; // Opale Green
+        case 'V1.5 - Scan IA':
+          return 'background-color:#5B189A; color:#FFFFFF;'; // Velvet Purple
+        case 'V2 - Atelier':
+          return 'background-color:#2471A3; color:#FFFFFF;'; // Cobalt Blue
+        case 'V3 - Expansion':
+          return 'background-color:#738C40; color:#FFFFFF;'; // Lemon Grass
+        default:
+          return 'background-color:#18181B; color:#FFFFFF;';
+      }
+    }
+
+    function getPriorityBadgeStyle(priority) {
+      if (priority.startsWith('P0')) {
+        return 'background-color:#FFC1BC; color:#18181B;'; // Salmon Pink + texte charbon
+      }
+      if (priority.startsWith('P1')) {
+        return 'background-color:#FDE2CF; color:#18181B;'; // Pêche doux + texte charbon
+      }
+      if (priority.startsWith('P2')) {
+        return 'background-color:#E7E5E4; color:#18181B;'; // Pierre clair
+      }
+      return 'background-color:#F4F1ED; color:#52525B; border:1px solid #E6DFD7;';
+    }
+
+    // Chargement et sauvegarde localStorage
+    function loadFeatures() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.features = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('Erreur lecture localStorage:', err);
+      }
+      state.features = JSON.parse(JSON.stringify(INITIAL_FEATURES));
+    }
+
+    function saveFeatures(toastMsg) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.features));
+        if (toastMsg) showToast(toastMsg);
+      } catch (err) {
+        console.error('Erreur écriture localStorage:', err);
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      toastText.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // Échappement HTML sécurisé
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Filtrage combiné
+    function getFilteredFeatures() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.features.filter(item => {
+        if (state.versionFilter !== 'ALL' && item.version !== state.versionFilter) return false;
+        if (state.priorityFilter !== 'ALL' && item.priority !== state.priorityFilter) return false;
+        if (q) {
+          const haystack = `${item.id} ${item.title} ${item.epic} ${item.domain} ${item.details}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    // Mise à jour de la jauge MVP V1 en direct
+    function updateMvpProgress() {
+      const v1Items = state.features.filter(f => f.version === 'V1 - MVP');
+      const v1Done = v1Items.filter(f => f.status === 'Terminé').length;
+      const pct = v1Items.length > 0 ? Math.round((v1Done / v1Items.length) * 100) : 0;
+
+      document.getElementById('mvpProgressText').textContent = `${pct}% (${v1Done}/${v1Items.length})`;
+      document.getElementById('mvpProgressBar').style.width = `${pct}%`;
+      document.getElementById('totalCountLabel').textContent = `${state.features.length} fonctionnalités`;
+    }
+
+    // Rendu des pilules de filtre Version
+    function renderVersionPills() {
+      const container = document.getElementById('versionPills');
+      container.innerHTML = VERSIONS.map(v => {
+        const isActive = state.versionFilter === v.key;
+        const count = v.key === 'ALL'
+          ? state.features.length
+          : state.features.filter(f => f.version === v.key).length;
+
+        const cls = isActive
+          ? 'bg-charcoal text-linen border-charcoal'
+          : 'bg-white text-zinc-700 border-borderSubtle hover:border-zinc-400';
+
+        return `
+          <button type="button" data-version="${escapeHtml(v.key)}"
+            class="version-pill px-3 py-1.5 rounded-full border text-xs font-medium transition flex items-center gap-1.5 ${cls}">
+            <span>${escapeHtml(v.label)}</span>
+            <span class="text-[11px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/20 text-white' : 'bg-linenDark text-zinc-600'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.version-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.versionFilter = btn.getAttribute('data-version');
+          renderAll();
+        });
+      });
+    }
+
+    // Changement rapide de statut en 1 clic
+    function moveStatus(id, direction) {
+      const idxMap = STATUS_COLUMNS.map(c => c.key);
+      const feature = state.features.find(f => f.id === id);
+      if (!feature) return;
+      const currentIndex = idxMap.indexOf(feature.status);
+      const nextIndex = currentIndex + direction;
+      if (nextIndex >= 0 && nextIndex < idxMap.length) {
+        feature.status = idxMap[nextIndex];
+        saveFeatures(`${feature.id} → ${feature.status}`);
+        renderAll();
+      }
+    }
+
+    function setDirectStatus(id, newStatus) {
+      const feature = state.features.find(f => f.id === id);
+      if (!feature || feature.status === newStatus) return;
+      feature.status = newStatus;
+      saveFeatures(`${feature.id} → ${newStatus}`);
+      renderAll();
+    }
+
+    // Rendu Vue Kanban
+    function renderKanban(filtered) {
+      const container = document.getElementById('kanbanView');
+      const statusKeys = STATUS_COLUMNS.map(s => s.key);
+
+      container.innerHTML = STATUS_COLUMNS.map(col => {
+        const items = filtered.filter(f => f.status === col.key);
+
+        const cardsHtml = items.length === 0
+          ? `<div class="border border-dashed border-borderSubtle rounded-2xl p-6 text-center text-xs text-zinc-400">
+               Glissez une carte ici
+             </div>`
+          : items.map(item => {
+              const colIdx = statusKeys.indexOf(item.status);
+              const canPrev = colIdx > 0;
+              const canNext = colIdx < statusKeys.length - 1;
+              const isDone = item.status === 'Terminé';
+
+              return `
+                <article
+                  draggable="true"
+                  data-id="${escapeHtml(item.id)}"
+                  class="kanban-card bg-white border border-borderSubtle rounded-[16px] p-4 cursor-pointer select-none group">
+                  
+                  <!-- Ligne supérieure : Version + Priorité + ID -->
+                  <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium" style="${getVersionBadgeStyle(item.version)}">
+                        ${escapeHtml(item.version)}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-medium" style="${getPriorityBadgeStyle(item.priority)}">
+                        ${escapeHtml(item.priority.split(' - ')[0])}
+                      </span>
+                    </div>
+                    <span class="text-[11px] font-medium text-zinc-400">${escapeHtml(item.id)}</span>
+                  </div>
+
+                  <!-- Titre -->
+                  <h3 class="text-[15px] font-medium leading-snug text-charcoal ${isDone ? 'line-through opacity-65' : ''}">
+                    ${escapeHtml(item.title)}
+                  </h3>
+
+                  <!-- Détails courts -->
+                  <p class="text-xs text-zinc-500 mt-1.5 line-clamp-2 leading-relaxed">
+                    ${escapeHtml(item.details)}
+                  </p>
+
+                  <!-- Pied de carte : Epic / Domaine + Boutons rapides 1-clic -->
+                  <div class="mt-3.5 pt-2.5 border-t border-linenDark flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-zinc-500 truncate" title="${escapeHtml(item.epic)} · ${escapeHtml(item.domain)}">
+                      ${escapeHtml(item.epic)}
+                    </span>
+
+                    <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
+                      <button type="button" data-action="prev" data-id="${escapeHtml(item.id)}"
+                        ${canPrev ? '' : 'disabled'}
+                        title="Reculer d'une colonne"
+                        class="w-6 h-6 rounded-full flex items-center justify-center border border-borderSubtle text-zinc-600 hover:bg-charcoal hover:text-white hover:border-charcoal disabled:opacity-25 disabled:pointer-events-none transition">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+                      </button>
+                      <button type="button" data-action="next" data-id="${escapeHtml(item.id)}"
+                        ${canNext ? '' : 'disabled'}
+                        title="Avancer d'une colonne"
+                        class="w-6 h-6 rounded-full flex items-center justify-center border border-borderSubtle text-zinc-600 hover:bg-charcoal hover:text-white hover:border-charcoal disabled:opacity-25 disabled:pointer-events-none transition">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('');
+
+        return `
+          <div class="kanban-column flex flex-col rounded-[20px] bg-linenDark/60 border border-borderSubtle p-3.5 min-h-[420px] transition-colors"
+               data-status="${escapeHtml(col.key)}">
+            <div class="flex items-center justify-between px-1.5 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color:${col.dot}"></span>
+                <h2 class="text-sm font-semibold text-charcoal">${escapeHtml(col.label)}</h2>
+              </div>
+              <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white border border-borderSubtle text-charcoal">
+                ${items.length}
+              </span>
+            </div>
+
+            <div class="space-y-3 flex-1">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Événements clic carte (ouverture Bottom Sheet) + boutons rapides + Drag & Drop
+      container.querySelectorAll('.kanban-card').forEach(card => {
+        const id = card.getAttribute('data-id');
+        card.addEventListener('click', () => openEditModal(id));
+
+        card.addEventListener('dragstart', e => {
+          state.draggedId = id;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', id);
+        });
+
+        card.addEventListener('dragend', () => {
+          state.draggedId = null;
+          card.classList.remove('dragging');
+          container.querySelectorAll('.kanban-column').forEach(c => c.classList.remove('drop-zone-active'));
+        });
+      });
+
+      container.querySelectorAll('button[data-action]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = btn.getAttribute('data-id');
+          const dir = btn.getAttribute('data-action') === 'next' ? 1 : -1;
+          moveStatus(id, dir);
+        });
+      });
+
+      container.querySelectorAll('.kanban-column').forEach(colEl => {
+        const targetStatus = colEl.getAttribute('data-status');
+
+        colEl.addEventListener('dragover', e => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          colEl.classList.add('drop-zone-active');
+        });
+
+        colEl.addEventListener('dragleave', e => {
+          if (!colEl.contains(e.relatedTarget)) {
+            colEl.classList.remove('drop-zone-active');
+          }
+        });
+
+        colEl.addEventListener('drop', e => {
+          e.preventDefault();
+          colEl.classList.remove('drop-zone-active');
+          const droppedId = state.draggedId || e.dataTransfer.getData('text/plain');
+          if (droppedId) {
+            setDirectStatus(droppedId, targetStatus);
+          }
+        });
+      });
+    }
+
+    // Rendu Vue Roadmap (groupé par Version avec case à cocher directe)
+    function renderRoadmap(filtered) {
+      const container = document.getElementById('roadmapView');
+      const versionGroups = VERSIONS.filter(v => v.key !== 'ALL');
+
+      const blocks = versionGroups.map(vGroup => {
+        const items = filtered.filter(f => f.version === vGroup.key);
+        if (items.length === 0) return '';
+
+        const doneCount = items.filter(f => f.status === 'Terminé').length;
+        const pct = Math.round((doneCount / items.length) * 100);
+
+        const rowsHtml = items.map(item => {
+          const isDone = item.status === 'Terminé';
+          return `
+            <div data-id="${escapeHtml(item.id)}"
+              class="roadmap-row group flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-linen/60 transition cursor-pointer">
+              
+              <div class="flex items-start gap-3.5 min-w-0">
+                <!-- Case à cocher directe -->
+                <button type="button" data-toggle-done="${escapeHtml(item.id)}"
+                  onclick="event.stopPropagation()"
+                  title="${isDone ? 'Marquer comme À faire' : 'Marquer comme Terminé'}"
+                  class="mt-0.5 w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition ${
+                    isDone
+                      ? 'bg-charcoal border-charcoal text-white'
+                      : 'bg-white border-zinc-400 hover:border-charcoal'
+                  }">
+                  ${isDone ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </button>
+
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium text-zinc-400">${escapeHtml(item.id)}</span>
+                    <span class="text-xs text-zinc-500">${escapeHtml(item.epic)}</span>
+                    <span class="text-zinc-300">·</span>
+                    <span class="text-xs text-zinc-500">${escapeHtml(item.domain)}</span>
+                  </div>
+                  <h4 class="text-[15px] font-medium text-charcoal mt-0.5 ${isDone ? 'line-through opacity-60' : ''}">
+                    ${escapeHtml(item.title)}
+                  </h4>
+                  <p class="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+                    ${escapeHtml(item.details)}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Badges droite + sélecteur statut rapide -->
+              <div class="flex items-center gap-2 self-end sm:self-center shrink-0" onclick="event.stopPropagation()">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium" style="${getPriorityBadgeStyle(item.priority)}">
+                  ${escapeHtml(item.priority)}
+                </span>
+
+                <select data-status-select="${escapeHtml(item.id)}"
+                  class="px-3 py-1 rounded-full bg-linen border border-borderSubtle text-xs font-medium text-charcoal focus:outline-none focus:border-charcoal cursor-pointer">
+                  ${STATUS_COLUMNS.map(s => `
+                    <option value="${escapeHtml(s.key)}" ${item.status === s.key ? 'selected' : ''}>
+                      ${escapeHtml(s.label)}
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white border border-borderSubtle rounded-[22px] overflow-hidden shadow-sm">
+            <!-- Header de Version -->
+            <div class="px-5 py-4 bg-linenDark/50 border-b border-borderSubtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="px-3 py-1 rounded-full text-xs font-semibold" style="${getVersionBadgeStyle(vGroup.key)}">
+                  ${escapeHtml(vGroup.label)}
+                </span>
+                <p class="text-xs sm:text-sm text-zinc-600">${escapeHtml(vGroup.desc)}</p>
+              </div>
+
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-xs font-medium text-charcoal">${doneCount}/${items.length} terminées (${pct}%)</span>
+                <div class="w-24 h-2 bg-linenDark rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background-color:${vGroup.bg}"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Liste des features de cette version -->
+            <div class="divide-y divide-borderSubtle/70">
+              ${rowsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = blocks || `
+        <div class="bg-white border border-borderSubtle rounded-2xl p-10 text-center text-sm text-zinc-500">
+          Aucune fonctionnalité ne correspond à vos filtres actuels.
+        </div>
+      `;
+
+      // Événements Roadmap
+      container.querySelectorAll('.roadmap-row').forEach(row => {
+        row.addEventListener('click', () => openEditModal(row.getAttribute('data-id')));
+      });
+
+      container.querySelectorAll('button[data-toggle-done]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-toggle-done');
+          const feat = state.features.find(f => f.id === id);
+          if (!feat) return;
+          const next = feat.status === 'Terminé' ? 'À faire' : 'Terminé';
+          setDirectStatus(id, next);
+        });
+      });
+
+      container.querySelectorAll('select[data-status-select]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          setDirectStatus(sel.getAttribute('data-status-select'), sel.value);
+        });
+      });
+    }
+
+    // Rendu global
+    function renderAll() {
+      updateMvpProgress();
+      renderVersionPills();
+      const filtered = getFilteredFeatures();
+
+      const kanbanEl = document.getElementById('kanbanView');
+      const roadmapEl = document.getElementById('roadmapView');
+
+      if (state.activeView === 'kanban') {
+        kanbanEl.classList.remove('hidden');
+        roadmapEl.classList.add('hidden');
+        renderKanban(filtered);
+      } else {
+        kanbanEl.classList.add('hidden');
+        roadmapEl.classList.remove('hidden');
+        renderRoadmap(filtered);
+      }
+    }
+
+    // ================= GESTION MODALE SOMBRE (AJOUT / ÉDITION) =================
+    const modalOverlay = document.getElementById('featureModalOverlay');
+    const featureForm = document.getElementById('featureForm');
+    const deleteFeatureBtn = document.getElementById('deleteFeatureBtn');
+
+    function openNewModal() {
+      document.getElementById('fieldId').value = '';
+      document.getElementById('modalBadgeId').textContent = 'Nouvelle entrée';
+      document.getElementById('modalTitleHeader').textContent = 'Ajouter une fonctionnalité';
+      document.getElementById('fieldTitle').value = '';
+      document.getElementById('fieldVersion').value = state.versionFilter !== 'ALL' ? state.versionFilter : 'V1 - MVP';
+      document.getElementById('fieldStatus').value = 'Backlog / Idées';
+      document.getElementById('fieldEpic').value = '';
+      document.getElementById('fieldDomain').value = '';
+      document.getElementById('fieldPriority').value = 'P2 - Moyenne';
+      document.getElementById('fieldDetails').value = '';
+      deleteFeatureBtn.classList.add('hidden');
+
+      modalOverlay.classList.remove('hidden');
+      modalOverlay.classList.add('flex');
+      setTimeout(() => document.getElementById('fieldTitle').focus(), 60);
+    }
+
+    function openEditModal(id) {
+      const feat = state.features.find(f => f.id === id);
+      if (!feat) return;
+
+      document.getElementById('fieldId').value = feat.id;
+      document.getElementById('modalBadgeId').textContent = `${feat.id} · ${feat.version}`;
+      document.getElementById('modalTitleHeader').textContent = 'Modifier la fonctionnalité';
+      document.getElementById('fieldTitle').value = feat.title;
+      document.getElementById('fieldVersion').value = feat.version;
+      document.getElementById('fieldStatus').value = feat.status;
+      document.getElementById('fieldEpic').value = feat.epic;
+      document.getElementById('fieldDomain').value = feat.domain;
+      document.getElementById('fieldPriority').value = feat.priority;
+      document.getElementById('fieldDetails').value = feat.details;
+      deleteFeatureBtn.classList.remove('hidden');
+
+      modalOverlay.classList.remove('hidden');
+      modalOverlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.add('hidden');
+      modalOverlay.classList.remove('flex');
+    }
+
+    function generateNextId() {
+      let maxNum = 0;
+      state.features.forEach(f => {
+        const m = String(f.id).match(/(\d+)/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+      return `F-${String(maxNum + 1).padStart(2, '0')}`;
+    }
+
+    featureForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('fieldId').value;
+      const payload = {
+        title: document.getElementById('fieldTitle').value.trim(),
+        version: document.getElementById('fieldVersion').value,
+        status: document.getElementById('fieldStatus').value,
+        epic: document.getElementById('fieldEpic').value.trim() || 'Général',
+        domain: document.getElementById('fieldDomain').value.trim() || 'App',
+        priority: document.getElementById('fieldPriority').value,
+        details: document.getElementById('fieldDetails').value.trim()
+      };
+
+      if (!payload.title) return;
+
+      if (id) {
+        const idx = state.features.findIndex(f => f.id === id);
+        if (idx !== -1) {
+          state.features[idx] = { id, ...payload };
+          saveFeatures(`${id} mise à jour`);
+        }
+      } else {
+        const newId = generateNextId();
+        state.features.push({ id: newId, ...payload });
+        saveFeatures(`${newId} ajoutée au backlog`);
+      }
+
+      closeModal();
+      renderAll();
+    });
+
+    // ================= CONFIRMATION PERSONNALISÉE =================
+    let confirmCallback = null;
+    const confirmOverlay = document.getElementById('confirmOverlay');
+
+    function askConfirm(title, message, okLabel, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOkBtn').textContent = okLabel;
+      confirmCallback = onConfirm;
+      confirmOverlay.classList.remove('hidden');
+      confirmOverlay.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      confirmOverlay.classList.add('hidden');
+      confirmOverlay.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirm();
+    });
+
+    deleteFeatureBtn.addEventListener('click', () => {
+      const id = document.getElementById('fieldId').value;
+      const feat = state.features.find(f => f.id === id);
+      if (!feat) return;
+
+      askConfirm(
+        'Supprimer cette fonctionnalité ?',
+        `« ${feat.title} » (${feat.id}) sera retirée de votre backlog.`,
+        'Supprimer',
+        () => {
+          state.features = state.features.filter(f => f.id !== id);
+          saveFeatures(`${id} supprimée`);
+          closeModal();
+          renderAll();
+        }
+      );
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      askConfirm(
+        'Réinitialiser le backlog ?',
+        'Vos modifications locales seront remplacées par les 25 fonctionnalités initiales du projet Art Inventory.',
+        'Réinitialiser',
+        () => {
+          state.features = JSON.parse(JSON.stringify(INITIAL_FEATURES));
+          saveFeatures('Backlog réinitialisé');
+          renderAll();
+        }
+      );
+    });
+
+    // ================= EXPORT CSV POUR GOOGLE SHEETS =================
+    function exportToCsv() {
+      const headers = [
+        'ID',
+        'Version',
+        'Lot / Epic',
+        'Fonctionnalité',
+        'Écran / Domaine',
+        'Priorité',
+        'Statut',
+        'Détails UX & Techniques'
+      ];
+
+      const escapeCsvCell = val => {
+        const str = String(val ?? '').replace(/"/g, '""');
+        return `"${str}"`;
+      };
+
+      const rows = state.features.map(f => [
+        f.id,
+        f.version,
+        f.epic,
+        f.title,
+        f.domain,
+        f.priority,
+        f.status,
+        f.details
+      ].map(escapeCsvCell).join(','));
+
+      // BOM UTF-8 (\uFEFF) pour garantir les accents parfaits dans Google Sheets & Excel
+      const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.setAttribute('download', `art_inventory_backlog_${dateStr}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('CSV exporté pour Google Sheets');
+    }
+
+    // ================= ÉCOUTEURS D'INTERFACE =================
+    document.getElementById('newFeatureBtn').addEventListener('click', openNewModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', e => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', exportToCsv);
+
+    // Switch Vue Kanban / Vue Roadmap
+    const viewKanbanBtn = document.getElementById('viewKanbanBtn');
+    const viewRoadmapBtn = document.getElementById('viewRoadmapBtn');
+
+    function setView(view) {
+      state.activeView = view;
+      if (view === 'kanban') {
+        viewKanbanBtn.className = 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition bg-charcoal text-linen shadow-sm';
+        viewRoadmapBtn.className = 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition text-zinc-700 hover:text-charcoal';
+      } else {
+        viewRoadmapBtn.className = 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition bg-charcoal text-linen shadow-sm';
+        viewKanbanBtn.className = 'px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium transition text-zinc-700 hover:text-charcoal';
+      }
+      renderAll();
+    }
+
+    viewKanbanBtn.addEventListener('click', () => setView('kanban'));
+    viewRoadmapBtn.addEventListener('click', () => setView('roadmap'));
+
+    // Filtre priorité & Recherche
+    document.getElementById('priorityFilter').addEventListener('change', e => {
+      state.priorityFilter = e.target.value;
+      renderAll();
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      renderAll();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      state.searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderAll();
+    });
+
+    // Touche Échap pour fermer les modales
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeConfirm();
+        closeModal();
+      }
+    });
+
+    // Initialisation au chargement
+    loadFeatures();
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<svg width="396" height="299" viewBox="0 0 396 299" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_2035_920)">
+<mask id="stroke0_2035_920" fill="white">
+<path d="M363 12.5C363 19.4036 340.614 25 313 25C285.386 25 263 19.4036 263 12.5C263 5.59644 285.386 0 313 0C340.614 0 363 5.59644 363 12.5Z"/>
+</mask>
+<ellipse cx="313" cy="12.5" rx="50" ry="12.5" stroke-width="2" stroke="currentColor" mask="url(#stroke0_2035_920)"/>
+<mask id="stroke1_2035_920" fill="white">
+<path d="M249 79.5C249 86.4036 226.614 92 199 92C171.386 92 149 86.4036 149 79.5C149 72.5964 171.386 67 199 67C226.614 67 249 72.5964 249 79.5Z"/>
+</mask>
+<ellipse cx="199" cy="79.5" rx="50" ry="12.5" stroke-width="2" stroke="currentColor" mask="url(#stroke1_2035_920)"/>
+<mask id="stroke2_2035_920" fill="white">
+<path d="M363 110.5C363 117.404 340.614 123 313 123C285.386 123 263 117.404 263 110.5C263 103.596 285.386 98 313 98C340.614 98 363 103.596 363 110.5Z"/>
+</mask>
+<ellipse cx="313" cy="110.5" rx="50" ry="12.5" stroke-width="2" stroke="currentColor" mask="url(#stroke2_2035_920)"/>
+<mask id="stroke3_2035_920" fill="white">
+<path d="M249 177.5C249 184.404 226.614 190 199 190C171.386 190 149 184.404 149 177.5C149 170.596 171.386 165 199 165C226.614 165 249 170.596 249 177.5Z"/>
+</mask>
+<ellipse cx="199" cy="177.5" rx="50" ry="12.5" stroke-width="2" stroke="currentColor" mask="url(#stroke3_2035_920)"/>
+<path d="M263 13V304H362V13" stroke="currentColor"/>
+<path d="M149 79.5V366H248.5V79.5" stroke="currentColor"/>
+<path d="M47.3984 206.739L47.0674 206.967L131.967 330.45L132.298 330.222L132.629 329.995L47.7294 206.512L47.3984 206.739Z" fill="currentColor"/>
+<line x1="179.442" y1="274.868" x2="12.5912" y2="240.578" stroke-width="0.789533" stroke="currentColor"/>
+<path d="M126.634 223.614L126.421 223.29L3.77449 304.12L3.98808 304.444L4.20168 304.768L126.848 223.938L126.634 223.614Z" fill="currentColor"/>
+<line x1="69.7569" y1="311.303" x2="100.283" y2="162.765" stroke-width="0.789496" stroke="currentColor"/>
+<ellipse cx="101.923" cy="156.74" rx="6.23187" ry="6.23187" transform="rotate(11.6131 101.923 156.74)" fill="currentColor"/>
+<ellipse cx="177.487" cy="274.063" rx="6.23187" ry="6.23187" transform="rotate(11.6131 177.487 274.063)" fill="currentColor"/>
+<ellipse cx="16.7404" cy="241.028" rx="6.23187" ry="6.23187" transform="rotate(11.6131 16.7404 241.028)" fill="currentColor"/>
+<ellipse cx="47.0676" cy="206.967" rx="6.23187" ry="6.23187" transform="rotate(11.6131 47.0676 206.967)" fill="currentColor"/>
+<ellipse cx="128.458" cy="223.694" rx="6.23187" ry="6.23187" transform="rotate(11.6131 128.458 223.694)" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip0_2035_920">
+<rect width="396" height="299" fill="white"/>
+</clipPath>
+</defs>
+</svg>
