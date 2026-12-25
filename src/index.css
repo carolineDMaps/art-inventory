@@ -399,7 +399,8 @@ input:focus-visible {
 }
 
 .supply-card-grid {
-  aspect-ratio: 0.88;
+  box-sizing: border-box;
+  height: 110px;
   border-radius: 22px;
   padding: 16px 15px 17px;
 }
