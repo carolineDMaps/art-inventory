@@ -1,7 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { normalizePickerHex } from '../utils/colorPicker'
-import { getContrastColor } from '../utils/contrast'
 import { ColorPicker } from './ColorPicker'
 
 interface ColorSelectionViewProps {
@@ -11,15 +10,18 @@ interface ColorSelectionViewProps {
 }
 
 export function ColorSelectionView({ hexColor, onCancel, onConfirm }: ColorSelectionViewProps) {
-  const [draftColor, setDraftColor] = useState(hexColor || '#FF0000')
-  const [previewColor, setPreviewColor] = useState(() => normalizePickerHex(hexColor) ?? '#FF0000')
+  const [{ draftColor, previewColor }, setSelection] = useState(() => {
+    const color = normalizePickerHex(hexColor) ?? '#418182'
+    return { draftColor: color, previewColor: color }
+  })
   const returnRef = useRef<HTMLButtonElement>(null)
   const normalized = normalizePickerHex(draftColor)
 
   const changeColor = (value: string) => {
-    setDraftColor(value)
-    const next = normalizePickerHex(value)
-    if (next) setPreviewColor(next)
+    setSelection((current) => ({
+      draftColor: value,
+      previewColor: normalizePickerHex(value) ?? current.previewColor,
+    }))
   }
 
   useLayoutEffect(() => {
@@ -44,10 +46,9 @@ export function ColorSelectionView({ hexColor, onCancel, onConfirm }: ColorSelec
         <div
           aria-label={`Aperçu de la couleur ${previewColor}`}
           className="color-selection-preview"
-          style={{ backgroundColor: previewColor, color: getContrastColor(previewColor) }}
-        >
-          {previewColor}
-        </div>
+          role="img"
+          style={{ backgroundColor: previewColor }}
+        />
         <ColorPicker hexColor={previewColor} onChange={changeColor} />
         <label htmlFor="supply-hex">Code couleur HEX</label>
         <input
