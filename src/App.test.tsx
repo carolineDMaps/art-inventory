@@ -17,6 +17,11 @@ vi.mock('framer-motion', async () => {
     initial?: unknown
     layout?: unknown
     transition?: unknown
+    drag?: unknown
+    dragConstraints?: unknown
+    dragElastic?: unknown
+    onDragEnd?: unknown
+    onAnimationComplete?: unknown
   }
   const element = (tag: 'div' | 'article') => ({
     children,
@@ -25,6 +30,11 @@ vi.mock('framer-motion', async () => {
     initial,
     layout,
     transition,
+    drag,
+    dragConstraints,
+    dragElastic,
+    onDragEnd,
+    onAnimationComplete,
     ...props
   }: MotionProps) => createElement(tag, props, children)
 
@@ -177,7 +187,7 @@ describe('supply detail', () => {
     expect(detail?.querySelector('.detail-notes')?.textContent ?? '')
       .toBe(supply.notes ? `Notes${supply.notes}` : '')
     expect(detail?.querySelector('.detail-illustration svg [stroke="currentColor"]')).not.toBeNull()
-    expect(detail?.querySelector<HTMLButtonElement>('.detail-edit')?.disabled).toBe(true)
+    expect(detail?.querySelector<HTMLButtonElement>('.detail-edit')?.disabled).toBe(false)
     expect(detail?.querySelector<HTMLButtonElement>('[aria-label="Couleur précédente"]')?.disabled).toBe(true)
     expect(detail?.querySelector<HTMLButtonElement>('[aria-label="Couleur suivante"]')?.disabled).toBe(true)
 
@@ -306,6 +316,7 @@ describe('welcome screen', () => {
       configurable: true,
       value: true,
     })
+
     localStorage.clear()
     window.history.replaceState(null, '', '/')
   })
@@ -316,18 +327,20 @@ describe('welcome screen', () => {
     window.history.replaceState(null, '', '/')
   })
 
-  it('shows on first open and stays dismissed after the CTA', async () => {
+  it('opens the form from welcome without dismissing it when cancelled', async () => {
     await renderApp()
     expect(container.querySelector('.welcome-page')).not.toBeNull()
     expect(container.querySelectorAll('.welcome-card')).toHaveLength(3)
 
     await clickButton('Ajouter ma 1ère couleur')
-    expect(container.querySelector('.welcome-page')).toBeNull()
-    expect(container.querySelector('.empty-state')).not.toBeNull()
-    expect(localStorage.getItem(WELCOME_STORAGE_KEY)).toBe('true')
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(container.querySelector('.welcome-page')).not.toBeNull()
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-close')?.click())
+    expect(container.querySelector('.welcome-page')).not.toBeNull()
+    expect(localStorage.getItem(WELCOME_STORAGE_KEY)).toBeNull()
 
     await remount()
-    expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(container.querySelector('.welcome-page')).not.toBeNull()
   })
 
   it('loads the sample pastels from the welcome menu', async () => {
@@ -362,5 +375,107 @@ describe('welcome screen', () => {
     expect(container.querySelector('.welcome-page')).toBeNull()
     expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toHaveLength(mockSupplies.length)
+  })
+})
+
+describe('shared pastel form', () => {
+  let container: HTMLDivElement
+  let root: Root
+
+  const render = async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => root.render(<App />))
+  }
+
+  const setField = async (selector: string, value: string) => {
+    const field = container.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)
+    if (!field) throw new Error(`Missing field: ${selector}`)
+    const prototype = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(field, value)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { configurable: true, value: true })
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+    vi.restoreAllMocks()
+  })
+
+  it('validates and saves a new pastel from welcome, including its wear and notes', async () => {
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('.welcome-cta')?.click())
+    const submit = container.querySelector<HTMLButtonElement>('.sheet-submit')
+    expect(submit?.disabled).toBe(true)
+    await setField('#supply-name', '  Bleu nuit  ')
+    await setField('#supply-brand', '  Maison  ')
+    await setField('#supply-hex', '#12XY00')
+    expect(submit?.disabled).toBe(true)
+    expect(container.querySelector('#supply-hex')?.getAttribute('aria-invalid')).toBe('true')
+    await setField('#supply-hex', '#123456')
+    await setField('[aria-label="Pourcentage restant"]', '37')
+    await setField('#supply-notes', 'Crémeux')
+    expect(submit?.disabled).toBe(false)
+    await act(async () => submit?.click())
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(container.querySelector('.supply-card h2')?.textContent).toBe('Bleu nuit')
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual([
+      expect.objectContaining({ name: 'Bleu nuit', brand: 'Maison', hexColor: '#123456', wearLevel: 37, notes: 'Crémeux', medium: 'Oil pastel' }),
+    ])
+    expect(localStorage.getItem(WELCOME_STORAGE_KEY)).toBe('true')
+    await act(async () => root.unmount())
+    root = createRoot(container)
+    await act(async () => root.render(<App />))
+    expect(container.querySelector('.supply-card h2')?.textContent).toBe('Bleu nuit')
+  })
+
+  it('edits the selected pastel, preserves its identity and restores detail and inventory focus', async () => {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
+    await render()
+    const original = mockSupplies[0]
+    const card = container.querySelector<HTMLButtonElement>(`[data-supply-id="${original.id}"]`)
+    await act(async () => card?.click())
+    const edit = container.querySelector<HTMLButtonElement>('.detail-edit')
+    await act(async () => edit?.click())
+    expect(container.querySelector<HTMLInputElement>('#supply-name')?.value).toBe(original.name)
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe(original.hexColor)
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Pourcentage restant"]')?.value).toBe(String(original.wearLevel))
+    await setField('#supply-name', 'Nouvelle teinte')
+    await setField('#supply-hex', '#FFFFFF')
+    await setField('#supply-reference', 'ABC')
+    await setField('#supply-notes', 'Note modifiée')
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
+    expect(container.querySelector('.detail-information h1')?.textContent).toBe('Nouvelle teinte')
+    expect(document.activeElement).toBe(edit)
+    const saved = JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')
+      .find((item: { id: string }) => item.id === original.id)
+    expect(saved).toMatchObject({ ...original, name: 'Nouvelle teinte', hexColor: '#FFFFFF', reference: 'ABC', notes: 'Note modifiée' })
+    await act(async () => container.querySelector<HTMLButtonElement>('.detail-back')?.click())
+    expect(document.activeElement?.getAttribute('data-supply-id')).toBe(original.id)
+  })
+
+  it('opens from the FAB and cancels without saving on Escape', async () => {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
+    await render()
+    const fab = container.querySelector<HTMLButtonElement>('.add-fab')
+    await act(async () => fab?.click())
+    await setField('#supply-name', 'Non enregistré')
+    await act(async () => container.querySelector('[role="dialog"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }),
+    ))
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(fab)
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual(mockSupplies)
   })
 })

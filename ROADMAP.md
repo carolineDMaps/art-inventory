@@ -35,17 +35,18 @@
 - [ ] Connecter le *Segmented Control* (`Liste` | `Grille`) et les 3 tris (`Nuances`, `Usure` croissant, `Marque` A-Z)
 
 ## Étape 4 — Bottom Sheet « Ajouter une couleur » & Animation d'insertion
-- [ ] Créer la Bottom Sheet sombre (`#1A191C`) avec les champs `Nom`, `Marque` (auto-complétion sur les marques existantes) et `Référence`
-- [ ] Coder le composant tactile **Niveau d'usure (`<<< 100%`)** : swipe gauche/droite avec jauge de fond + fallback tap `-10% / +10%`
-- [ ] Coder la pilule **`Identifier la couleur`** (sélecteur manuel HEX/roue) qui bascule en **`Couleur identifiée ✓`** teintée
+- [x] Créer la Bottom Sheet sombre (`#1A191C`) avec les champs `Nom`, `Marque` (auto-complétion sur les marques existantes) et `Référence`
+- [x] Coder le composant tactile **Niveau d'usure (`<<< 100%`)** : swipe gauche/droite avec jauge de fond + fallback tap `-10% / +10%`
+- [x] Coder la pilule **`Identifier la couleur`** (sélecteur manuel HEX/roue) qui bascule en **`Couleur identifiée ✓`** teintée
 - [ ] Coder la fonction **Appareil photo + Pipette** (ouverture image sur `<canvas>` + extraction du code HEX au tap sur le pigment)
-- [ ] Coder l'auto-scroll et l'**animation d'insertion Framer Motion** (carte légèrement inclinée qui glisse à sa place chromatique exacte)
+- [x] Coder l'auto-scroll et l'**animation d'insertion Framer Motion** (carte légèrement inclinée qui glisse à sa place chromatique exacte)
 
 ## Étape 5 — Fiche Détail Plein Écran & Édition
 - [x] Créer la vue plein écran remplie par `hexColor` avec contraste WCAG sur textes, icônes et illustration SVG des bâtonnets
 - [x] Connecter le swipe d'usure `<<< XX%` en direct sur la fiche détail (sauvegarde instantanée)
 - [x] Ajouter le double bouton sombre `← | →` en bas à droite pour naviguer vers la couleur précédente/suivante
-- [ ] Créer le mode **Modifier la couleur** dans la Bottom Sheet sombre (pré-remplissage + champ `Notes` + bouton `Supprimer` avec confirmation)
+- [x] Créer le mode **Modifier la couleur** dans la Bottom Sheet sombre (pré-remplissage + champ `Notes`)
+- [ ] Ajouter le bouton `Supprimer` avec confirmation dans le mode édition
 
 ## Étape 6 — Burger Menu, Statistiques & Sauvegarde JSON
 - [ ] Créer le tiroir du Burger Menu (*Inventaire*, *Statistiques*, *Sauvegarde*)

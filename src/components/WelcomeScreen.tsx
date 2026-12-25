@@ -18,7 +18,7 @@ const showcaseCards = SHOWCASE.flatMap((card) => {
 })
 
 interface WelcomeScreenProps {
-  onAddFirstColor: () => void
+  onAddFirstColor: (trigger: HTMLButtonElement) => void
   onExploreInventory: () => void
   onLoadSamples?: () => void
 }
@@ -129,7 +129,7 @@ export function WelcomeScreen({
       </div>
 
       <div className="welcome-cta-bar">
-        <button className="welcome-cta" onClick={onAddFirstColor} type="button">
+        <button className="welcome-cta" onClick={(event) => onAddFirstColor(event.currentTarget)} type="button">
           <Plus aria-hidden="true" size={22} strokeWidth={1.8} />
           Ajouter ma 1ère couleur
         </button>

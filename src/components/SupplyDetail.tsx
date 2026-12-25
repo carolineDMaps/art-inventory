@@ -8,11 +8,12 @@ interface SupplyDetailProps {
   supply: ArtSupply
   onBack: () => void
   onWearChange: (value: number) => void
+  onEdit: (trigger: HTMLButtonElement) => void
   onPrevious?: () => void
   onNext?: () => void
 }
 
-export function SupplyDetail({ supply, onBack, onWearChange, onPrevious, onNext }: SupplyDetailProps) {
+export function SupplyDetail({ supply, onBack, onEdit, onWearChange, onPrevious, onNext }: SupplyDetailProps) {
   const metadata = [supply.brand, supply.reference].filter(Boolean).join(' · ')
 
   return (
@@ -31,10 +32,9 @@ export function SupplyDetail({ supply, onBack, onWearChange, onPrevious, onNext 
             <ArrowLeft aria-hidden="true" size={28} strokeWidth={1.8} />
           </button>
           <button
-            aria-label="Modifier la couleur (bientôt disponible)"
+            aria-label="Modifier la couleur"
             className="detail-edit"
-            disabled
-            title="La modification sera disponible prochainement"
+            onClick={(event) => onEdit(event.currentTarget)}
             type="button"
           >
             <SquarePen aria-hidden="true" size={18} strokeWidth={1.8} />
