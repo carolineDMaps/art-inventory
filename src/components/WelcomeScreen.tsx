@@ -20,7 +20,7 @@ const showcaseCards = SHOWCASE.flatMap((card) => {
 interface WelcomeScreenProps {
   onAddFirstColor: () => void
   onExploreInventory: () => void
-  onLoadSamples: () => void
+  onLoadSamples?: () => void
 }
 
 export function WelcomeScreen({
@@ -64,13 +64,24 @@ export function WelcomeScreen({
                       Inventaire
                     </button>
                     <button
-                      className="popover-item"
-                      onClick={onLoadSamples}
+                      aria-current="page"
+                      className="popover-item is-selected"
+                      onClick={() => setMenuOpen(false)}
                       role="menuitem"
                       type="button"
                     >
-                      Charger 8 pastels d’exemple
+                      Welcome screen
                     </button>
+                    {onLoadSamples && (
+                      <button
+                        className="popover-item"
+                        onClick={onLoadSamples}
+                        role="menuitem"
+                        type="button"
+                      >
+                        Charger 8 pastels d’exemple
+                      </button>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>

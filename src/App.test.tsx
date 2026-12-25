@@ -173,4 +173,23 @@ describe('welcome screen', () => {
     expect(container.querySelector('.welcome-page')).toBeNull()
     expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
   })
+
+  it('switches to the welcome screen from the menu without touching the inventory', async () => {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
+    await renderApp()
+    const openMenu = () =>
+      act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]')?.click())
+
+    await openMenu()
+    await clickButton('Welcome screen')
+    expect(container.querySelector('.welcome-page')).not.toBeNull()
+
+    await openMenu()
+    const items = [...container.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    expect(items).toEqual(['Inventaire', 'Welcome screen'])
+    await clickButton('Inventaire')
+    expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toHaveLength(mockSupplies.length)
+  })
 })

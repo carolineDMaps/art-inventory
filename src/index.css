@@ -60,8 +60,19 @@ input:focus-visible {
 }
 
 .masthead-menu {
-  height: 44px;
+  min-height: 44px;
   margin-left: 10px;
+}
+
+/* In the masthead the menu opens in the page flow so it never covers the title or the star. */
+.masthead-menu .toolbar-popover {
+  position: static;
+  width: max-content;
+  margin: 8px 0 14px;
+}
+
+.masthead-menu[inert] .toolbar-popover {
+  display: none;
 }
 
 .masthead-menu .toolbar-icon-button {
@@ -215,6 +226,7 @@ input:focus-visible {
 .menu-popover {
   right: auto;
   left: 0;
+  width: max-content;
   min-width: 150px;
 }
 
@@ -235,6 +247,7 @@ input:focus-visible {
 }
 
 .popover-item:hover,
+.popover-item.is-selected,
 .view-option:hover,
 .view-option.is-selected {
   background: rgb(245 242 237 / 12%);

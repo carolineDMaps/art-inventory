@@ -24,6 +24,7 @@ type OpenPopover = 'menu' | 'display' | null
 function App() {
   const { supplies, setSupplies } = useInventory()
   const welcome = useWelcomeScreen()
+  const [welcomeRequested, setWelcomeRequested] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>('list')
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -64,20 +65,37 @@ function App() {
     setAnnouncement('Les huit pastels d’exemple ont été chargés.')
   }
 
-  if (supplies.length === 0 && !welcome.dismissed) {
+  const leaveWelcome = () => {
+    welcome.dismiss()
+    setWelcomeRequested(false)
+  }
+
+  if (welcomeRequested || (supplies.length === 0 && !welcome.dismissed)) {
     return (
       <WelcomeScreen
         onAddFirstColor={() => {
-          welcome.dismiss()
+          leaveWelcome()
           requestAdd()
         }}
-        onExploreInventory={welcome.dismiss}
-        onLoadSamples={() => {
-          welcome.dismiss()
-          loadSamples()
-        }}
+        onExploreInventory={leaveWelcome}
+        onLoadSamples={
+          supplies.length === 0
+            ? () => {
+                leaveWelcome()
+                loadSamples()
+              }
+            : undefined
+        }
       />
     )
+  }
+
+  const showWelcome = () => {
+    setOpenPopover(null)
+    setSearchOpen(false)
+    setSearchTerm('')
+    setWelcomeRequested(true)
+    window.scrollTo(0, 0)
   }
 
   const openSearch = () => {
@@ -108,7 +126,8 @@ function App() {
             transition={{ duration: 0.16 }}
           >
             <button
-              className="popover-item"
+              aria-current="page"
+              className="popover-item is-selected"
               onClick={() => {
                 setOpenPopover(null)
                 setSearchOpen(false)
@@ -118,6 +137,14 @@ function App() {
               type="button"
             >
               Inventaire
+            </button>
+            <button
+              className="popover-item"
+              onClick={showWelcome}
+              role="menuitem"
+              type="button"
+            >
+              Welcome screen
             </button>
           </motion.div>
         )}
