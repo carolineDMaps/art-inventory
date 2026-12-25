@@ -60,8 +60,19 @@ input:focus-visible {
 }
 
 .masthead-menu {
-  height: 44px;
+  min-height: 44px;
   margin-left: 10px;
+}
+
+/* In the masthead the menu opens in the page flow so it never covers the title or the star. */
+.masthead-menu .toolbar-popover {
+  position: static;
+  width: max-content;
+  margin: 8px 0 14px;
+}
+
+.masthead-menu[inert] .toolbar-popover {
+  display: none;
 }
 
 .masthead-menu .toolbar-icon-button {
@@ -95,6 +106,12 @@ input:focus-visible {
   flex: 0 0 auto;
   transform: translateY(-27px);
   color: #18181B;
+}
+
+.star-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .inventory-toolbar {
@@ -209,6 +226,7 @@ input:focus-visible {
 .menu-popover {
   right: auto;
   left: 0;
+  width: max-content;
   min-width: 150px;
 }
 
@@ -229,6 +247,7 @@ input:focus-visible {
 }
 
 .popover-item:hover,
+.popover-item.is-selected,
 .view-option:hover,
 .view-option.is-selected {
   background: rgb(245 242 237 / 12%);
@@ -562,6 +581,120 @@ input:focus-visible {
 .announcement.is-visible {
   transform: translateX(50%) translateY(0);
   opacity: 1;
+}
+
+.welcome-page {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+}
+
+.welcome-tagline {
+  max-width: 330px;
+  margin: 26px auto 0;
+  color: rgb(24 24 27 / 80%);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.welcome-illustration {
+  position: relative;
+  width: min(100%, 380px);
+  aspect-ratio: 380 / 350;
+  margin: 46px auto 0;
+  color: #18181B;
+}
+
+.welcome-pastels {
+  position: absolute;
+  top: 0;
+  left: 4.2%;
+  width: 39.5%;
+}
+
+.welcome-pastels svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.welcome-card {
+  position: absolute;
+  display: flex;
+  width: 69%;
+  aspect-ratio: 262 / 128;
+  box-sizing: border-box;
+  flex-direction: column;
+  border-radius: 22px;
+  box-shadow: inset 0 1px rgb(255 255 255 / 18%);
+  padding: 4.5% 6.5%;
+  transform-origin: center;
+}
+
+.welcome-card-back {
+  top: 22.9%;
+  left: 30.3%;
+}
+
+.welcome-card-middle {
+  top: 41.7%;
+  left: 18.4%;
+}
+
+.welcome-card-front {
+  top: 61.7%;
+  left: 12.1%;
+}
+
+.welcome-card-name {
+  font-size: clamp(1.6rem, 8vw, 1.95rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+
+.welcome-card-meta {
+  margin-top: 3px;
+  font-size: 0.62rem;
+  opacity: 0.8;
+}
+
+.welcome-cta-bar {
+  position: fixed;
+  z-index: 35;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 22px);
+  left: 0;
+  width: min(100% - 28px, 424px);
+  margin: 0 auto;
+}
+
+.welcome-cta {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #1A191C;
+  box-shadow: 0 10px 24px rgb(26 25 28 / 18%);
+  color: #F5F2ED;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+@media (max-height: 720px) {
+  .welcome-tagline {
+    margin-top: 18px;
+  }
+
+  .welcome-illustration {
+    width: min(100%, 310px);
+    margin-top: 22px;
+  }
 }
 
 @media (min-width: 560px) {

@@ -9,9 +9,11 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import starLogoUrl from './assets/star-logo.svg'
+import { EditorialTitle } from './components/EditorialTitle'
+import { WelcomeScreen } from './components/WelcomeScreen'
 import { mockSupplies } from './data/mockSupplies'
 import { useInventory } from './hooks/useInventory'
+import { useWelcomeScreen } from './hooks/useWelcomeScreen'
 import { getContrastColor } from './utils/contrast'
 import { filterSupplies } from './utils/filterSupplies'
 import { sortByNuance } from './utils/sortByNuance'
@@ -21,6 +23,8 @@ type OpenPopover = 'menu' | 'display' | null
 
 function App() {
   const { supplies, setSupplies } = useInventory()
+  const welcome = useWelcomeScreen()
+  const [welcomeRequested, setWelcomeRequested] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>('list')
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -56,6 +60,44 @@ function App() {
     setAnnouncement('L’ajout de pastels sera disponible dans un prochain lot.')
   }
 
+  const loadSamples = () => {
+    setSupplies(mockSupplies)
+    setAnnouncement('Les huit pastels d’exemple ont été chargés.')
+  }
+
+  const leaveWelcome = () => {
+    welcome.dismiss()
+    setWelcomeRequested(false)
+  }
+
+  if (welcomeRequested || (supplies.length === 0 && !welcome.dismissed)) {
+    return (
+      <WelcomeScreen
+        onAddFirstColor={() => {
+          leaveWelcome()
+          requestAdd()
+        }}
+        onExploreInventory={leaveWelcome}
+        onLoadSamples={
+          supplies.length === 0
+            ? () => {
+                leaveWelcome()
+                loadSamples()
+              }
+            : undefined
+        }
+      />
+    )
+  }
+
+  const showWelcome = () => {
+    setOpenPopover(null)
+    setSearchOpen(false)
+    setSearchTerm('')
+    setWelcomeRequested(true)
+    window.scrollTo(0, 0)
+  }
+
   const openSearch = () => {
     if (searchOpen) setSearchTerm('')
     setSearchOpen(!searchOpen)
@@ -84,7 +126,8 @@ function App() {
             transition={{ duration: 0.16 }}
           >
             <button
-              className="popover-item"
+              aria-current="page"
+              className="popover-item is-selected"
               onClick={() => {
                 setOpenPopover(null)
                 setSearchOpen(false)
@@ -94,6 +137,14 @@ function App() {
               type="button"
             >
               Inventaire
+            </button>
+            <button
+              className="popover-item"
+              onClick={showWelcome}
+              role="menuitem"
+              type="button"
+            >
+              Welcome screen
             </button>
           </motion.div>
         )}
@@ -180,13 +231,7 @@ function App() {
           <div aria-hidden={isScrolled} className="masthead-menu" inert={isScrolled}>
             {menuControl}
           </div>
-          <h1 aria-label="Art Inventory" className="editorial-title">
-            <span className="title-first-line">
-              <span>Art</span>
-              <img alt="" className="star-logo" src={starLogoUrl} />
-            </span>
-            <span className="title-second-line">Inventory</span>
-          </h1>
+          <EditorialTitle />
         </header>
 
         <section aria-label="Commandes de l’inventaire" className="inventory-toolbar">
@@ -314,10 +359,7 @@ function App() {
               <p>Ajoutez vos couleurs ou rechargez le jeu de pastels d’exemple.</p>
               <button
                 className="sample-button"
-                onClick={() => {
-                  setSupplies(mockSupplies)
-                  setAnnouncement('Les huit pastels d’exemple ont été chargés.')
-                }}
+                onClick={loadSamples}
                 type="button"
               >
                 Charger 8 pastels d’exemple
