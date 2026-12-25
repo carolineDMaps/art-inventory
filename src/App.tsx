@@ -86,7 +86,25 @@ function App() {
   }
 
   if (selectedSupply) {
-    return <SupplyDetail onBack={() => setSelectedId(null)} supply={selectedSupply} />
+    const index = visibleSupplies.findIndex((supply) => supply.id === selectedSupply.id)
+    const navigateTo = (id: string) => {
+      lastSelectedId.current = id
+      setSelectedId(id)
+    }
+
+    return (
+      <SupplyDetail
+        onBack={() => setSelectedId(null)}
+        onNext={index >= 0 && index < visibleSupplies.length - 1
+          ? () => navigateTo(visibleSupplies[index + 1].id)
+          : undefined}
+        onPrevious={index > 0 ? () => navigateTo(visibleSupplies[index - 1].id) : undefined}
+        onWearChange={(wearLevel) => setSupplies((current) => current.map((supply) =>
+          supply.id === selectedSupply.id ? { ...supply, wearLevel } : supply,
+        ))}
+        supply={selectedSupply}
+      />
+    )
   }
 
   if (welcomeRequested || (supplies.length === 0 && !welcome.dismissed)) {

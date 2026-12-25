@@ -7,6 +7,7 @@ import { mockSupplies } from './data/mockSupplies'
 import { INVENTORY_STORAGE_KEY } from './hooks/useInventory'
 import { WELCOME_STORAGE_KEY } from './hooks/useWelcomeScreen'
 import { getContrastColor } from './utils/contrast'
+import { sortByNuance } from './utils/sortByNuance'
 
 vi.mock('framer-motion', async () => {
   const { createElement, Fragment } = await import('react')
@@ -177,6 +178,8 @@ describe('supply detail', () => {
       .toBe(supply.notes ? `Notes${supply.notes}` : '')
     expect(detail?.querySelector('.detail-illustration svg [stroke="currentColor"]')).not.toBeNull()
     expect(detail?.querySelector<HTMLButtonElement>('.detail-edit')?.disabled).toBe(true)
+    expect(detail?.querySelector<HTMLButtonElement>('[aria-label="Couleur précédente"]')?.disabled).toBe(true)
+    expect(detail?.querySelector<HTMLButtonElement>('[aria-label="Couleur suivante"]')?.disabled).toBe(true)
 
     await act(async () => detail?.querySelector<HTMLButtonElement>('.detail-back')?.click())
     expect(container.querySelector(view === 'list' ? '.supply-list' : '.supply-grid')).not.toBeNull()
@@ -187,6 +190,90 @@ describe('supply detail', () => {
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual(
       JSON.parse(JSON.stringify(supplies)),
     )
+  })
+
+  it('navigates through the visible colors in home order and restores focus', async () => {
+    const [first, second] = sortByNuance(supplies)
+    await act(async () => container.querySelector<HTMLButtonElement>(`[data-supply-id="${first.id}"]`)?.click())
+    const previous = container.querySelector<HTMLButtonElement>('[aria-label="Couleur précédente"]')
+    const next = container.querySelector<HTMLButtonElement>('[aria-label="Couleur suivante"]')
+    expect(previous?.disabled).toBe(true)
+    expect(next?.disabled).toBe(false)
+
+    await act(async () => next?.click())
+    expect(container.querySelector('.detail-information h1')?.textContent).toBe(second.name)
+    expect(next?.disabled).toBe(true)
+    expect(previous?.disabled).toBe(false)
+
+    await act(async () => previous?.click())
+    expect(container.querySelector('.detail-information h1')?.textContent).toBe(first.name)
+    await act(async () => next?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.detail-back')?.click())
+    expect(document.activeElement?.getAttribute('data-supply-id')).toBe(second.id)
+  })
+
+  it('adjusts wear by swipe, tap and keyboard input and persists it', async () => {
+    await act(async () => container.querySelector<HTMLButtonElement>(`[data-supply-id="${supplies[0].id}"]`)?.click())
+    const slider = container.querySelector<HTMLInputElement>('[aria-label="Pourcentage restant"]')
+    expect(slider).not.toBeNull()
+    if (!slider) throw new Error('Wear control missing')
+    slider.setPointerCapture = vi.fn()
+    slider.getBoundingClientRect = () => new DOMRect(0, 0, 200, 80)
+
+    const pointer = (type: string, clientX: number) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX })
+      Object.defineProperties(event, {
+        isPrimary: { value: true },
+        pointerId: { value: 1 },
+      })
+      slider.dispatchEvent(event)
+    }
+
+    await act(async () => {
+      pointer('pointerdown', 100)
+      pointer('pointermove', 60)
+      pointer('pointerup', 60)
+    })
+    expect(slider.value).toBe('68')
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')[0].wearLevel).toBe(68)
+
+    await act(async () => {
+      pointer('pointerdown', 180)
+      pointer('pointerup', 180)
+    })
+    expect(slider.value).toBe('78')
+
+    await act(async () => {
+      pointer('pointerdown', 20)
+      pointer('pointermove', -200)
+      pointer('pointerup', -200)
+    })
+    expect(slider.value).toBe('0')
+
+    await act(async () => {
+      pointer('pointerdown', 100)
+      pointer('pointermove', 400)
+      pointer('pointerup', 400)
+    })
+    expect(slider.value).toBe('100')
+
+    await act(async () => {
+      pointer('pointerdown', 20)
+      pointer('pointerup', 20)
+    })
+    expect(slider.value).toBe('90')
+
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    await act(async () => {
+      setValue?.call(slider, '43')
+      slider.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(slider.value).toBe('43')
+    await act(async () => root.unmount())
+    root = createRoot(container)
+    await act(async () => root.render(<App />))
+    await act(async () => container.querySelector<HTMLButtonElement>(`[data-supply-id="${supplies[0].id}"]`)?.click())
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Pourcentage restant"]')?.value).toBe('43')
   })
 })
 
