@@ -1130,6 +1130,29 @@ input:focus-visible {
   cursor: not-allowed;
 }
 
+.color-selection-back {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 8px;
+}
+
+.color-selection-view .sheet-heading {
+  gap: 12px;
+  margin-bottom: 0;
+  padding-top: 6px;
+}
+
+.color-selection-view .sheet-heading h2 {
+  font-size: 1rem;
+}
+
 @media (max-height: 720px) {
   .welcome-tagline {
     margin-top: 18px;

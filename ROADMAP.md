@@ -37,7 +37,7 @@
 ## Étape 4 — Bottom Sheet « Ajouter une couleur » & Animation d'insertion
 - [x] Créer la Bottom Sheet sombre (`#1A191C`) avec les champs `Nom`, `Marque` (auto-complétion sur les marques existantes) et `Référence`
 - [x] Coder le composant tactile **Niveau d'usure (`<<< 100%`)** : swipe gauche/droite avec jauge de fond + fallback tap `-10% / +10%`
-- [x] Coder la pilule **`Identifier la couleur`** avec picker circulaire intégré (anneau de teinte + disque saturation/luminosité, gestes tactiles et clavier), synchronisé avec le HEX, qui bascule en **`Couleur identifiée ✓`** teintée
+- [x] Coder la pilule **`Identifier la couleur`** ouvrant une sous-vue dédiée avec picker circulaire (anneau de teinte + disque saturation/luminosité, gestes tactiles et clavier), sliders et HEX ; retour sans modification ou validation vers **`Couleur identifiée ✓`** teintée
 - [ ] Coder la fonction **Appareil photo + Pipette** (ouverture image sur `<canvas>` + extraction du code HEX au tap sur le pigment)
 - [x] Coder l'auto-scroll et l'**animation d'insertion Framer Motion** (carte légèrement inclinée qui glisse à sa place chromatique exacte)
 

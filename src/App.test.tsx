@@ -420,10 +420,14 @@ describe('shared pastel form', () => {
     expect(submit?.disabled).toBe(true)
     await setField('#supply-name', '  Bleu nuit  ')
     await setField('#supply-brand', '  Maison  ')
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
     await setField('#supply-hex', '#12XY00')
     expect(submit?.disabled).toBe(true)
+    expect(container.querySelector<HTMLButtonElement>('.color-selection-submit')?.disabled).toBe(true)
     expect(container.querySelector('#supply-hex')?.getAttribute('aria-invalid')).toBe('true')
     await setField('#supply-hex', '#123456')
+    expect(submit?.disabled).toBe(true)
+    await act(async () => container.querySelector<HTMLButtonElement>('.color-selection-submit')?.click())
     await setField('[aria-label="Pourcentage restant"]', '37')
     await setField('#supply-notes', 'Crémeux')
     expect(submit?.disabled).toBe(false)
@@ -450,10 +454,12 @@ describe('shared pastel form', () => {
     const edit = container.querySelector<HTMLButtonElement>('.detail-edit')
     await act(async () => edit?.click())
     expect(container.querySelector<HTMLInputElement>('#supply-name')?.value).toBe(original.name)
-    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe(original.hexColor)
     expect(container.querySelector<HTMLInputElement>('[aria-label="Pourcentage restant"]')?.value).toBe(String(original.wearLevel))
     await setField('#supply-name', 'Nouvelle teinte')
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe(original.hexColor)
     await setField('#supply-hex', '#FFFFFF')
+    await act(async () => container.querySelector<HTMLButtonElement>('.color-selection-submit')?.click())
     await setField('#supply-reference', 'ABC')
     await setField('#supply-notes', 'Note modifiée')
     await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
@@ -480,7 +486,7 @@ describe('shared pastel form', () => {
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual(mockSupplies)
   })
 
-  it('syncs circular pointer and keyboard controls with HEX, without hiding notes', async () => {
+  it('syncs circular pointer and keyboard controls with HEX within the dedicated view', async () => {
     await render()
     await act(async () => container.querySelector<HTMLButtonElement>('.welcome-cta')?.click())
     await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
@@ -526,6 +532,11 @@ describe('shared pastel form', () => {
     await act(async () => disk.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', shiftKey: true })))
     expect(container.querySelector<HTMLInputElement>('[aria-label="Luminosité"]')?.value).toBe('90')
     expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(container.querySelector('#supply-notes')?.closest('[hidden]')).not.toBeNull()
+    await act(async () => container.querySelector<HTMLButtonElement>('.color-selection-submit')?.click())
+    expect(container.querySelector('.circular-picker')).toBeNull()
+    expect(container.querySelector('#supply-notes')?.closest('[hidden]')).toBeNull()
+    expect(container.querySelector('.sheet-color')?.textContent).toBe('Couleur identifiée')
   })
 
   it('initializes the edit picker from the saved color and persists picker changes', async () => {
@@ -538,14 +549,72 @@ describe('shared pastel form', () => {
     expect(container.querySelector('.picker-hue')?.getAttribute('aria-valuenow')).toBe('240')
     await setField('#supply-hex', '#12')
     expect(container.querySelector('.picker-hue')?.getAttribute('aria-valuenow')).toBe('240')
-    expect(container.querySelector<HTMLButtonElement>('.sheet-submit')?.disabled).toBe(true)
+    expect(container.querySelector<HTMLButtonElement>('.color-selection-submit')?.disabled).toBe(true)
     await setField('#supply-hex', '#0000FF')
     await setField('[aria-label="Saturation"]', '50')
     expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#8080FF')
+    await act(async () => container.querySelector<HTMLButtonElement>('.color-selection-submit')?.click())
     await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual([
       { ...original, hexColor: '#8080FF' },
     ])
     expect(container.querySelector('.detail-page')).not.toBeNull()
+  })
+
+  it.each(['return', 'escape'])('discards a provisional color with %s and preserves form values, scroll and focus', async (action) => {
+    const original = { ...mockSupplies[0], hexColor: '#0000FF' }
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify([original]))
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-supply-id]')?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.detail-edit')?.click())
+    await setField('#supply-name', 'Brouillon')
+    await setField('#supply-notes', 'Notes conservées')
+    const content = container.querySelector<HTMLDivElement>('.sheet-content')
+    if (!content) throw new Error('Sheet content missing')
+    content.scrollTop = 120
+    const pill = container.querySelector<HTMLButtonElement>('.sheet-color')
+    const initialBackground = pill?.style.backgroundColor
+    await act(async () => pill?.click())
+    expect(content.scrollTop).toBe(0)
+    expect(document.activeElement).toBe(container.querySelector('.color-selection-back'))
+    await setField('#supply-hex', '#FF0000')
+    expect(pill?.style.backgroundColor).toBe(initialBackground)
+    if (action === 'return') {
+      await act(async () => container.querySelector<HTMLButtonElement>('.color-selection-back')?.click())
+    } else {
+      await act(async () => container.querySelector('[role="dialog"]')?.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }),
+      ))
+    }
+    expect(container.querySelector('.color-selection-view')).toBeNull()
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(document.activeElement).toBe(pill)
+    expect(content.scrollTop).toBe(120)
+    expect(container.querySelector<HTMLInputElement>('#supply-name')?.value).toBe('Brouillon')
+    expect(container.querySelector<HTMLTextAreaElement>('#supply-notes')?.value).toBe('Notes conservées')
+    await act(async () => pill?.click())
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#0000FF')
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual([original])
+  })
+
+  it('keeps an unconfirmed first color empty and traps keyboard focus in the selection view', async () => {
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('.welcome-cta')?.click())
+    const pill = container.querySelector<HTMLButtonElement>('.sheet-color')
+    expect(container.querySelector('.circular-picker')).toBeNull()
+    expect(container.querySelector('#supply-hex')).toBeNull()
+    await act(async () => pill?.click())
+    const back = container.querySelector<HTMLButtonElement>('.color-selection-back')
+    const confirm = container.querySelector<HTMLButtonElement>('.color-selection-submit')
+    await act(async () => back?.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, key: 'Tab', shiftKey: true }),
+    ))
+    expect(document.activeElement).toBe(confirm)
+    await act(async () => confirm?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' })))
+    expect(document.activeElement).toBe(back)
+    await setField('#supply-hex', '#00FF00')
+    await act(async () => back?.click())
+    expect(pill?.textContent).toBe('Identifier la couleur')
+    expect(container.querySelector<HTMLButtonElement>('.sheet-submit')?.disabled).toBe(true)
   })
 })
