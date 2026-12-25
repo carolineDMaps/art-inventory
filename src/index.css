@@ -130,8 +130,12 @@ input:focus-visible {
   line-height: 1.35;
 }
 
-.inline-toolbar {
+.toolbar-slot {
+  display: flex;
   flex: 0 0 auto;
+  min-height: 50px;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .toolbar-controls {
@@ -290,15 +294,18 @@ input:focus-visible {
   overflow: hidden;
 }
 
-.search-field-floating {
+.search-field-wrap-floating::before {
+  display: block;
+  height: 64px;
+  content: "";
+}
+
+.search-field.search-field-floating {
   position: fixed;
   z-index: 39;
   top: calc(env(safe-area-inset-top) + 62px);
   left: max(16px, calc((100vw - 424px) / 2));
   width: min(calc(100vw - 32px), 424px);
-}
-
-.search-field-floating .search-field {
   margin-top: 0;
   background: #F5F2ED;
   box-shadow: 0 10px 24px rgb(26 25 28 / 14%);

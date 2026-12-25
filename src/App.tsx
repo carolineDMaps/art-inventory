@@ -196,43 +196,45 @@ function App() {
               {supplies.length} {supplies.length === 1 ? 'couleur' : 'couleurs'}
             </span>
           </p>
-          <AnimatePresence initial={false} mode="wait">
-            {isScrolled ? (
-              <motion.div
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                className="floating-toolbar"
-                exit={{ opacity: 0, y: -10, scale: 0.97 }}
-                initial={{ opacity: 0, y: -10, scale: 0.97 }}
-                key="floating"
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-              >
-                {controls}
-              </motion.div>
-            ) : (
-              <motion.div
-                animate={{ opacity: 1, y: 0 }}
-                className="inline-toolbar"
-                exit={{ opacity: 0, y: -6 }}
-                initial={{ opacity: 0, y: -6 }}
-                key="inline"
-                transition={{ duration: 0.16 }}
-              >
-                {controls}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <div className="toolbar-slot">
+            <AnimatePresence initial={false} mode="wait">
+              {isScrolled ? (
+                <motion.div
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  className="floating-toolbar"
+                  exit={{ opacity: 0, y: -10, scale: 0.97 }}
+                  initial={{ opacity: 0, y: -10, scale: 0.97 }}
+                  key="floating"
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                >
+                  {controls}
+                </motion.div>
+              ) : (
+                <motion.div
+                  animate={{ opacity: 1, y: 0 }}
+                  className="inline-toolbar"
+                  exit={{ opacity: 0, y: -6 }}
+                  initial={{ opacity: 0, y: -6 }}
+                  key="inline"
+                  transition={{ duration: 0.16 }}
+                >
+                  {controls}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </section>
 
         <AnimatePresence initial={false}>
           {searchOpen && (
             <motion.div
-              animate={{ opacity: 1, height: 'auto', y: 0 }}
-              className={`search-field-wrap${isScrolled ? ' search-field-floating' : ''}`}
-              exit={{ opacity: 0, height: 0, y: -6 }}
-              initial={{ opacity: 0, height: 0, y: -6 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className={`search-field-wrap${isScrolled ? ' search-field-wrap-floating' : ''}`}
+              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.18 }}
             >
-              <label className="search-field">
+              <label className={`search-field${isScrolled ? ' search-field-floating' : ''}`}>
                 <Search aria-hidden="true" size={18} strokeWidth={1.8} />
                 <input
                   autoComplete="off"
