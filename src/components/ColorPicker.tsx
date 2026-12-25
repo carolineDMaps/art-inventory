@@ -95,6 +95,7 @@ export function ColorPicker({ hexColor, onChange }: ColorPickerProps) {
       <div className="picker-wheel">
         <div
           aria-label="Teinte"
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End"
           aria-valuemax={359}
           aria-valuemin={0}
           aria-valuenow={Math.round(hue) % 360}
@@ -117,7 +118,7 @@ export function ColorPicker({ hexColor, onChange }: ColorPickerProps) {
         </div>
         <div
           aria-label="Saturation et luminosité"
-          aria-describedby="picker-help"
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"
           className="picker-disk"
           onKeyDown={(event) => {
             if (!event.key.startsWith('Arrow')) return
@@ -145,7 +146,6 @@ export function ColorPicker({ hexColor, onChange }: ColorPickerProps) {
           />
         </div>
       </div>
-      <p id="picker-help">Anneau : teinte. Disque : saturation et luminosité. Utilisez les flèches au clavier.</p>
       <div className="picker-values">
         <label>Saturation
           <input aria-label="Saturation" max={100} min={0} onChange={(event) => update({ ...color, saturation: Number(event.target.value) / 100 })} type="range" value={Math.round(color.saturation * 100)} />

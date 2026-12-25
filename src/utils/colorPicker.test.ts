@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diskToSv, hexToHsv, hsvToHex, svToDisk } from './colorPicker'
+import { diskToSv, hexToHsv, hsvToHex, normalizePickerHex, svToDisk } from './colorPicker'
 
 describe('circular color coordinates', () => {
   it.each(['#FF0000', '#00FF00', '#0000FF', '#123456', '#FFFFFF', '#000000', '#808080'])('round-trips %s through HSV', (hex) => {
@@ -13,6 +13,18 @@ describe('circular color coordinates', () => {
     expect(hexToHsv('#XYZABC')).toBeNull()
   })
 
+  it.each([
+    ['#0f8', '#00FF88'],
+    ['#abc', '#AABBCC'],
+    ['#123456', '#123456'],
+    ['#12', null],
+    ['#1234', null],
+    ['#12G', null],
+  ])('normalizes %s to %s for the preview and wheel', (input, expected) => {
+    expect(normalizePickerHex(input)).toBe(expected)
+    const color = hexToHsv(input)
+    expect(color ? hsvToHex(color) : null).toBe(expected)
+  })
   it.each([
     { hue: 40, saturation: 0, value: 0.9 },
     { hue: 40, saturation: 1, value: 0.9 },

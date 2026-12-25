@@ -1,5 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { normalizePickerHex } from '../utils/colorPicker'
+import { getContrastColor } from '../utils/contrast'
 import { ColorPicker } from './ColorPicker'
 
 interface ColorSelectionViewProps {
@@ -10,8 +12,15 @@ interface ColorSelectionViewProps {
 
 export function ColorSelectionView({ hexColor, onCancel, onConfirm }: ColorSelectionViewProps) {
   const [draftColor, setDraftColor] = useState(hexColor || '#FF0000')
+  const [previewColor, setPreviewColor] = useState(() => normalizePickerHex(hexColor) ?? '#FF0000')
   const returnRef = useRef<HTMLButtonElement>(null)
-  const valid = /^#[\da-f]{6}$/i.test(draftColor)
+  const normalized = normalizePickerHex(draftColor)
+
+  const changeColor = (value: string) => {
+    setDraftColor(value)
+    const next = normalizePickerHex(value)
+    if (next) setPreviewColor(next)
+  }
 
   useLayoutEffect(() => {
     returnRef.current?.focus({ preventScroll: true })
@@ -19,7 +28,7 @@ export function ColorSelectionView({ hexColor, onCancel, onConfirm }: ColorSelec
 
   const confirm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (valid) onConfirm(draftColor.toUpperCase())
+    if (normalized) onConfirm(normalized)
   }
 
   return (
@@ -32,22 +41,27 @@ export function ColorSelectionView({ hexColor, onCancel, onConfirm }: ColorSelec
         <h2 id="color-selection-title">Identifier la couleur</h2>
       </div>
       <form onSubmit={confirm}>
-        <ColorPicker hexColor={draftColor} onChange={setDraftColor} />
+        <div
+          aria-label={`Aperçu de la couleur ${previewColor}`}
+          className="color-selection-preview"
+          style={{ backgroundColor: previewColor, color: getContrastColor(previewColor) }}
+        >
+          {previewColor}
+        </div>
+        <ColorPicker hexColor={previewColor} onChange={changeColor} />
         <label htmlFor="supply-hex">Code couleur HEX</label>
         <input
-          aria-describedby="supply-hex-help"
-          aria-invalid={!valid}
+          aria-invalid={!normalized}
           autoCapitalize="characters"
           id="supply-hex"
           maxLength={7}
-          onChange={(event) => setDraftColor(event.target.value)}
+          onChange={(event) => changeColor(event.target.value)}
           placeholder="#RRGGBB"
           required
           spellCheck={false}
           value={draftColor}
         />
-        <small id="supply-hex-help">Format : # suivi de 6 caractères hexadécimaux.</small>
-        <button className="sheet-submit color-selection-submit" disabled={!valid} type="submit">Valider</button>
+        <button className="sheet-submit color-selection-submit" disabled={!normalized} type="submit">Valider</button>
       </form>
     </section>
   )

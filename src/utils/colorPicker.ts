@@ -4,9 +4,18 @@ export interface HsvColor {
   value: number
 }
 
+export function normalizePickerHex(hex: string): string | null {
+  const value = hex.trim()
+  if (/^#[\da-f]{3}$/i.test(value)) {
+    return `#${value.slice(1).split('').map((channel) => channel + channel).join('')}`.toUpperCase()
+  }
+  return /^#[\da-f]{6}$/i.test(value) ? value.toUpperCase() : null
+}
+
 export function hexToHsv(hex: string): HsvColor | null {
-  if (!/^#[\da-f]{6}$/i.test(hex)) return null
-  const [red, green, blue] = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255)
+  const normalized = normalizePickerHex(hex)
+  if (!normalized) return null
+  const [red, green, blue] = [1, 3, 5].map((offset) => parseInt(normalized.slice(offset, offset + 2), 16) / 255)
   const max = Math.max(red, green, blue)
   const min = Math.min(red, green, blue)
   const delta = max - min
