@@ -6,6 +6,7 @@ import App from './App'
 import { mockSupplies } from './data/mockSupplies'
 import { INVENTORY_STORAGE_KEY } from './hooks/useInventory'
 import { WELCOME_STORAGE_KEY } from './hooks/useWelcomeScreen'
+import { getContrastColor } from './utils/contrast'
 
 vi.mock('framer-motion', async () => {
   const { createElement, Fragment } = await import('react')
@@ -103,6 +104,89 @@ describe('inventory scroll controls', () => {
     expect(container.querySelector('.search-field-wrap')).toBe(searchSlot)
     expect(container.querySelector('.search-field input')).toBe(field)
     expect(container.querySelector('.search-field-floating')).toBeNull()
+  })
+})
+
+describe('supply detail', () => {
+  let container: HTMLDivElement
+  let root: Root
+  const supplies = [
+    { ...mockSupplies[0], notes: 'Texture crémeuse' },
+    { ...mockSupplies[3], reference: undefined },
+  ]
+
+  beforeEach(async () => {
+    Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
+      configurable: true,
+      value: true,
+    })
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    localStorage.clear()
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(supplies))
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => root.render(<App />))
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    { view: 'list', supply: supplies[0] },
+    { view: 'grid', supply: supplies[1] },
+  ])('opens and returns to the $view view without changing inventory', async ({ view, supply }) => {
+    if (view === 'grid') {
+      await act(async () => container.querySelector<HTMLButtonElement>('.display-button')?.click())
+      const gridButton = [...container.querySelectorAll<HTMLButtonElement>('.view-option')]
+        .find((button) => button.textContent?.trim() === 'Grille')
+      await act(async () => gridButton?.click())
+    }
+
+    await act(async () => container.querySelector<HTMLButtonElement>('.search-action')?.click())
+    const search = container.querySelector<HTMLInputElement>('.search-field input')
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    await act(async () => {
+      setValue?.call(search, supply.name)
+      search?.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 180 })
+    const card = container.querySelector<HTMLButtonElement>(`[data-supply-id="${supply.id}"]`)
+    expect(card).not.toBeNull()
+    await act(async () => card?.click())
+
+    const detail = container.querySelector<HTMLElement>('.detail-page')
+    expect(detail?.style.backgroundColor).toBe(
+      `rgb(${supply.hexColor.slice(1).match(/../g)?.map((channel) => parseInt(channel, 16)).join(', ')})`,
+    )
+    expect(detail?.style.color).toBe(getContrastColor(supply.hexColor) === '#FFFFFF'
+      ? 'rgb(255, 255, 255)'
+      : 'rgb(24, 24, 27)')
+    expect(detail?.querySelector('h1')?.textContent).toBe(supply.name)
+    expect(detail?.textContent).toContain(supply.brand)
+    expect(detail?.textContent).toContain(supply.medium)
+    expect(detail?.textContent).toContain(`${supply.wearLevel}%`)
+    expect(detail?.querySelector('.detail-metadata')?.textContent)
+      .toBe([supply.brand, supply.reference].filter(Boolean).join(' · '))
+    expect(detail?.querySelector('.detail-notes')?.textContent ?? '')
+      .toBe(supply.notes ? `Notes${supply.notes}` : '')
+    expect(detail?.querySelector('.detail-illustration svg [stroke="currentColor"]')).not.toBeNull()
+    expect(detail?.querySelector<HTMLButtonElement>('.detail-edit')?.disabled).toBe(true)
+
+    await act(async () => detail?.querySelector<HTMLButtonElement>('.detail-back')?.click())
+    expect(container.querySelector(view === 'list' ? '.supply-list' : '.supply-grid')).not.toBeNull()
+    expect(container.querySelector<HTMLInputElement>('.search-field input')?.value).toBe(supply.name)
+    expect(container.querySelectorAll('.supply-card')).toHaveLength(1)
+    expect(document.activeElement?.getAttribute('data-supply-id')).toBe(supply.id)
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 180)
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual(
+      JSON.parse(JSON.stringify(supplies)),
+    )
   })
 })
 

@@ -435,6 +435,34 @@ input:focus-visible {
   padding: 16px 15px 17px;
 }
 
+.supply-card-button {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.supply-card-list .supply-card-button {
+  justify-content: flex-start;
+  padding: 23px 20px 20px;
+}
+
+.supply-card-grid .supply-card-button {
+  justify-content: flex-end;
+  padding: 16px 15px 17px;
+}
+
+.supply-card-button:focus-visible {
+  outline-offset: -4px;
+}
+
 .supply-card h2 {
   margin: 0;
   overflow-wrap: anywhere;
@@ -581,6 +609,115 @@ input:focus-visible {
 .announcement.is-visible {
   transform: translateX(50%) translateY(0);
   opacity: 1;
+}
+
+.detail-page {
+  min-height: 100dvh;
+  padding:
+    env(safe-area-inset-top)
+    max(20px, env(safe-area-inset-right))
+    env(safe-area-inset-bottom)
+    max(20px, env(safe-area-inset-left));
+}
+
+.detail-content {
+  display: flex;
+  width: min(100%, 408px);
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  flex-direction: column;
+  margin: 0 auto;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 20px;
+}
+
+.detail-back,
+.detail-edit {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.detail-back {
+  width: 48px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.detail-edit {
+  border-radius: 999px;
+  padding: 0 20px;
+}
+
+.detail-information {
+  padding: 64px 8px 36px;
+}
+
+.detail-medium,
+.detail-metadata {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.detail-information h1 {
+  margin: 12px 0 8px;
+  overflow-wrap: anywhere;
+  font-size: clamp(3rem, 14vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+.detail-wear {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 42px 0 0;
+  font-size: 1rem;
+}
+
+.detail-wear strong {
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.detail-notes {
+  margin-top: 34px;
+}
+
+.detail-notes h2,
+.detail-notes p {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.detail-notes p {
+  margin-top: 6px;
+}
+
+.detail-illustration {
+  width: min(100%, 396px);
+  margin: auto auto 0;
+  opacity: 0.25;
+}
+
+.detail-illustration svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .welcome-page {

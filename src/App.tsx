@@ -8,8 +8,9 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EditorialTitle } from './components/EditorialTitle'
+import { SupplyDetail } from './components/SupplyDetail'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { mockSupplies } from './data/mockSupplies'
 import { useInventory } from './hooks/useInventory'
@@ -31,6 +32,9 @@ function App() {
   const [openPopover, setOpenPopover] = useState<OpenPopover>(null)
   const [isScrolled, setIsScrolled] = useState(false)
   const [announcement, setAnnouncement] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const lastSelectedId = useRef<string | null>(null)
+  const homeScrollPosition = useRef(0)
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 140)
@@ -49,6 +53,17 @@ function App() {
     () => filterSupplies(sortByNuance(supplies), searchTerm),
     [searchTerm, supplies],
   )
+  const selectedSupply = supplies.find((supply) => supply.id === selectedId)
+
+  useLayoutEffect(() => {
+    if (selectedId || !lastSelectedId.current) return
+
+    window.scrollTo(0, homeScrollPosition.current)
+    const card = [...document.querySelectorAll<HTMLButtonElement>('[data-supply-id]')]
+      .find((button) => button.dataset.supplyId === lastSelectedId.current)
+    card?.focus({ preventScroll: true })
+    lastSelectedId.current = null
+  }, [selectedId])
 
   const activeMedium = supplies[0]?.medium ?? 'Oil pastel'
   const mediumLabel = activeMedium.toLowerCase().endsWith('s')
@@ -68,6 +83,10 @@ function App() {
   const leaveWelcome = () => {
     welcome.dismiss()
     setWelcomeRequested(false)
+  }
+
+  if (selectedSupply) {
+    return <SupplyDetail onBack={() => setSelectedId(null)} supply={selectedSupply} />
   }
 
   if (welcomeRequested || (supplies.length === 0 && !welcome.dismissed)) {
@@ -331,7 +350,6 @@ function App() {
 
                   return (
                     <motion.article
-                      aria-label={`${supply.name}, ${metadata}`}
                       className={`supply-card${viewMode === 'list' ? ' supply-card-list' : ' supply-card-grid'}`}
                       key={supply.id}
                       layout
@@ -341,10 +359,22 @@ function App() {
                       }}
                       transition={{ layout: { type: 'spring', stiffness: 360, damping: 32 } }}
                     >
-                      <div>
+                      <button
+                        aria-label={`Voir ${supply.name}, ${metadata}`}
+                        className="supply-card-button"
+                        data-supply-id={supply.id}
+                        onClick={() => {
+                          homeScrollPosition.current = window.scrollY
+                          lastSelectedId.current = supply.id
+                          setOpenPopover(null)
+                          setSelectedId(supply.id)
+                          window.scrollTo(0, 0)
+                        }}
+                        type="button"
+                      >
                         <h2>{supply.name}</h2>
                         <p>{metadata}</p>
-                      </div>
+                      </button>
                     </motion.article>
                   )
                 })}
