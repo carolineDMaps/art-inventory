@@ -249,15 +249,12 @@ input:focus-visible {
   top: calc(env(safe-area-inset-top) + 10px);
   left: max(16px, calc((100vw - 424px) / 2));
   width: min(calc(100vw - 32px), 424px);
-  border: 1px solid rgb(255 255 255 / 15%);
-  border-radius: 999px;
-  background: #1A191C;
-  box-shadow: 0 12px 30px rgb(26 25 28 / 22%);
   padding: 4px 7px;
+  pointer-events: none;
 }
 
 .floating-toolbar .toolbar-controls {
-  gap: 5px;
+  gap: 8px;
 }
 
 .floating-toolbar .toolbar-spacer {
@@ -267,17 +264,24 @@ input:focus-visible {
 
 .floating-toolbar .toolbar-icon-button,
 .floating-toolbar .display-button {
-  min-height: 40px;
+  min-height: 44px;
+  border-color: rgb(255 255 255 / 15%);
+  background: #18181B;
+  box-shadow: 0 4px 12px rgb(26 25 28 / 22%);
   color: #F5F2ED;
+  pointer-events: auto;
 }
 
 .floating-toolbar .toolbar-icon-button {
-  width: 40px;
+  width: 44px;
 }
 
-.floating-toolbar .toolbar-icon-button.search-action,
-.floating-toolbar .display-button {
-  border-color: transparent;
+.floating-toolbar .popover-anchor:first-child .toolbar-icon-button {
+  border-radius: 12px;
+}
+
+.floating-toolbar .toolbar-popover {
+  pointer-events: auto;
 }
 
 .floating-toolbar .display-button {
@@ -287,7 +291,7 @@ input:focus-visible {
 .floating-toolbar .toolbar-icon-button:hover,
 .floating-toolbar .display-button:hover {
   border-color: rgb(255 255 255 / 15%);
-  background: rgb(255 255 255 / 8%);
+  background: #2A292E;
 }
 
 .search-field-wrap {
