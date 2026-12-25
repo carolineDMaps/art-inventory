@@ -404,6 +404,7 @@ describe('shared pastel form', () => {
     localStorage.clear()
     window.history.replaceState(null, '', '/')
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   })
 
   afterEach(async () => {
@@ -477,5 +478,74 @@ describe('shared pastel form', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull()
     expect(document.activeElement).toBe(fab)
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual(mockSupplies)
+  })
+
+  it('syncs circular pointer and keyboard controls with HEX, without hiding notes', async () => {
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('.welcome-cta')?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
+    expect(container.querySelector('input[type="color"]')).toBeNull()
+    expect(container.querySelector('#supply-notes')).not.toBeNull()
+    await setField('#supply-hex', '#FF0000')
+    const ring = container.querySelector<HTMLDivElement>('.picker-hue')
+    const disk = container.querySelector<HTMLDivElement>('.picker-disk')
+    if (!ring || !disk) throw new Error('Circular picker missing')
+    for (const target of [ring, disk]) {
+      target.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200)
+      target.setPointerCapture = vi.fn()
+      target.releasePointerCapture = vi.fn()
+    }
+    const pointer = (target: HTMLElement, type: string, x: number, y: number, id = 1) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })
+      Object.defineProperties(event, { isPrimary: { value: true }, pointerId: { value: id } })
+      target.dispatchEvent(event)
+      return event
+    }
+    await act(async () => { pointer(ring, 'pointerdown', 100, 200) })
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#00FFFF')
+    await act(async () => { pointer(ring, 'pointermove', 0, 100, 2) })
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#00FFFF')
+    await act(async () => { pointer(ring, 'pointerup', 100, 200) })
+    await act(async () => { pointer(disk, 'pointerdown', 100, 100) })
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#408080')
+    await act(async () => { pointer(disk, 'pointermove', 400, 100) })
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#008080')
+    await act(async () => { pointer(disk, 'pointercancel', 400, 100) })
+    await act(async () => { pointer(disk, 'pointermove', 100, 100) })
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#008080')
+    await setField('#supply-hex', '#00FF00')
+    expect(ring.getAttribute('aria-valuenow')).toBe('120')
+    await act(async () => ring.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Home' })))
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#FF0000')
+    await setField('[aria-label="Saturation"]', '0')
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#FFFFFF')
+    await act(async () => ring.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', shiftKey: true })))
+    expect(ring.getAttribute('aria-valuenow')).toBe('10')
+    await setField('[aria-label="Saturation"]', '100')
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#FF2B00')
+    await act(async () => disk.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown', shiftKey: true })))
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Luminosité"]')?.value).toBe('90')
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+  })
+
+  it('initializes the edit picker from the saved color and persists picker changes', async () => {
+    const original = { ...mockSupplies[0], hexColor: '#0000FF' }
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify([original]))
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-supply-id]')?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.detail-edit')?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
+    expect(container.querySelector('.picker-hue')?.getAttribute('aria-valuenow')).toBe('240')
+    await setField('#supply-hex', '#12')
+    expect(container.querySelector('.picker-hue')?.getAttribute('aria-valuenow')).toBe('240')
+    expect(container.querySelector<HTMLButtonElement>('.sheet-submit')?.disabled).toBe(true)
+    await setField('#supply-hex', '#0000FF')
+    await setField('[aria-label="Saturation"]', '50')
+    expect(container.querySelector<HTMLInputElement>('#supply-hex')?.value).toBe('#8080FF')
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual([
+      { ...original, hexColor: '#8080FF' },
+    ])
+    expect(container.querySelector('.detail-page')).not.toBeNull()
   })
 })

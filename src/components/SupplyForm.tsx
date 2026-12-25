@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import type { ArtSupply } from '../types/artSupply'
 import { getContrastColor } from '../utils/contrast'
 import { WearControl } from './WearControl'
+import { ColorPicker } from './ColorPicker'
 
 export type SupplyFields = Pick<ArtSupply, 'name' | 'brand' | 'reference' | 'hexColor' | 'wearLevel' | 'notes'>
 
@@ -22,6 +23,7 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
   const [hexColor, setHexColor] = useState(supply?.hexColor ?? '')
   const [wearLevel, setWearLevel] = useState(supply?.wearLevel ?? 100)
   const [notes, setNotes] = useState(supply?.notes ?? '')
+  const [pickerOpen, setPickerOpen] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)
   const colorValid = /^#[\da-f]{6}$/i.test(hexColor)
   const valid = Boolean(name.trim() && brand.trim() && colorValid)
@@ -125,19 +127,18 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
             <span className="sheet-label">Niveau d’usure</span>
             <WearControl onChange={setWearLevel} value={wearLevel} />
 
-            <div className="sheet-color" style={colorValid ? { backgroundColor: hexColor, color: getContrastColor(hexColor) } : undefined}>
-              <label htmlFor="supply-color-picker">
+            <button
+              aria-controls="supply-color-picker"
+              aria-expanded={pickerOpen}
+              className="sheet-color"
+              onClick={() => setPickerOpen(!pickerOpen)}
+              style={colorValid ? { backgroundColor: hexColor, color: getContrastColor(hexColor) } : undefined}
+              type="button"
+            >
                 {colorValid ? (supply ? 'Modifier la couleur' : 'Couleur identifiée') : 'Identifier la couleur'}
                 {colorValid ? <Check aria-hidden="true" size={21} /> : <PaintBucket aria-hidden="true" size={21} />}
-              </label>
-              <input
-                aria-label="Choisir la couleur"
-                id="supply-color-picker"
-                onChange={(event) => setHexColor(event.target.value)}
-                type="color"
-                value={colorValid ? hexColor : '#000000'}
-              />
-            </div>
+            </button>
+            {pickerOpen && <ColorPicker hexColor={hexColor} onChange={setHexColor} />}
             <label htmlFor="supply-hex">Code couleur HEX</label>
             <input
               aria-describedby="supply-hex-help"
