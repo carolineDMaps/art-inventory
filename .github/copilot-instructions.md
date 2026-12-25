@@ -34,3 +34,7 @@ Tu agis comme un **Senior Front-End Developer & Design Technologist** travaillan
 * Composants React fonctionnels en **TypeScript strict**, découpés proprement (`src/components/`, `src/hooks/`, `src/utils/`, `src/types/`).
 * Zéro librairie UI lourde (pas de Material UI, Bootstrap ou Chakra) : uniquement **Tailwind CSS + Framer Motion + Lucide React**.
 * À la fin de chaque étape validée, mettre à jour les cases à cocher correspondantes dans `ROADMAP.md`.
+
+## 5. Aperçu obligatoire
+* En fin de réponse pour tout changement d'interface, fournir l'URL de l'aperçu, le port utilisé et la route précise à tester.
+* Démarrer et vérifier l'aperçu avant de répondre ; si cela est impossible, indiquer clairement que l'aperçu n'est pas disponible et pourquoi.
