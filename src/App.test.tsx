@@ -3,6 +3,9 @@ import { act, type ComponentPropsWithoutRef, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { mockSupplies } from './data/mockSupplies'
+import { INVENTORY_STORAGE_KEY } from './hooks/useInventory'
+import { WELCOME_STORAGE_KEY } from './hooks/useWelcomeScreen'
 
 vi.mock('framer-motion', async () => {
   const { createElement, Fragment } = await import('react')
@@ -46,6 +49,7 @@ describe('inventory scroll controls', () => {
     })
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
     localStorage.clear()
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -99,5 +103,74 @@ describe('inventory scroll controls', () => {
     expect(container.querySelector('.search-field-wrap')).toBe(searchSlot)
     expect(container.querySelector('.search-field input')).toBe(field)
     expect(container.querySelector('.search-field-floating')).toBeNull()
+  })
+})
+
+describe('welcome screen', () => {
+  let container: HTMLDivElement
+  let root: Root
+
+  const renderApp = async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => root.render(<App />))
+  }
+
+  const remount = async () => {
+    await act(async () => root.unmount())
+    container.remove()
+    await renderApp()
+  }
+
+  const clickButton = async (label: string) => {
+    const button = [...container.querySelectorAll<HTMLButtonElement>('button')]
+      .find((candidate) => candidate.textContent?.trim() === label)
+    expect(button, label).toBeDefined()
+    await act(async () => button?.click())
+  }
+
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', {
+      configurable: true,
+      value: true,
+    })
+    localStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('shows on first open and stays dismissed after the CTA', async () => {
+    await renderApp()
+    expect(container.querySelector('.welcome-page')).not.toBeNull()
+    expect(container.querySelectorAll('.welcome-card')).toHaveLength(3)
+
+    await clickButton('Ajouter ma 1ère couleur')
+    expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(container.querySelector('.empty-state')).not.toBeNull()
+    expect(localStorage.getItem(WELCOME_STORAGE_KEY)).toBe('true')
+
+    await remount()
+    expect(container.querySelector('.welcome-page')).toBeNull()
+  })
+
+  it('loads the sample pastels from the welcome menu', async () => {
+    await renderApp()
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]')?.click())
+    await clickButton('Charger 8 pastels d’exemple')
+    expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
+  })
+
+  it('skips the welcome screen with sample pastels in ?demo mode', async () => {
+    window.history.replaceState(null, '', '/?demo')
+    await renderApp()
+    expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
   })
 })

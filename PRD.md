@@ -76,7 +76,7 @@ Chaque couleur de la collection s'affiche en grand aplat (`hexColor`). Une fonct
   * **Vue Liste (par défaut)** : Cartes empilées façon intercalaires de nuancier (coins supérieurs arrondis, léger chevauchement vertical). Affiche le nom de la couleur en grand + `Marque · Référence · XX%`.
   * **Vue Grille** : Grille 2 colonnes de cartes couleur avec nom + référence.
 * **Recherche instantanée** : Au tap sur la Loupe, déploie un champ de recherche filtrant en temps réel par `name`, `brand` ou `reference`, avec un bouton de fermeture pour réinitialiser.
-* **Données initiales & État vide** : Au tout premier lancement, pré-charger 8 pastels réalistes (ex. *Salmon Pink, Indian Red, Light Pink, Velvet Purple, Aubergine, Cobalt Blue, Opale Green, Lemon Grass*) ou proposer un bouton **"Charger 8 pastels d'exemple"** si la liste est vidée.
+* **Données initiales & État vide** : Au tout premier lancement, l'inventaire est vide et le **Welcome screen** s'affiche (une seule fois, mémorisé dans `localStorage`). Les 8 pastels réalistes d'exemple (ex. *Salmon Pink, Indian Red, Light Pink, Velvet Purple, Aubergine, Cobalt Blue, Opale Green, Lemon Grass*) restent chargeables via le menu du Welcome screen, le bouton **"Charger 8 pastels d'exemple"** de l'état vide, ou l'URL `?demo`.
 
 ### Écran 2 : Bottom Sheet « Affichage »
 

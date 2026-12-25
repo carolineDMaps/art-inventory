@@ -28,6 +28,7 @@
 - [x] Ajouter le bouton flottant `+` (FAB) fixe en bas à droite
 - [x] Coder l'Empty State (boutons *"Charger 8 pastels d'exemple"* et *"Ajouter ma première couleur"*)
 - [x] Implémenter la recherche instantanée par nom, marque ou référence
+- [x] Créer le **Welcome screen** de première ouverture (header éditorial, accroche, illustration des bâtonnets `currentColor` + cartes inclinées à contraste WCAG, CTA *"+ Ajouter ma 1ère couleur"*), affiché si l'inventaire est vide et non encore fermé (persistance `localStorage`), pastels d'exemple accessibles via le menu, l'Empty State ou `?demo`
 
 ## Étape 3 — Bottom Sheet « Affichage »
 - [ ] Créer la Bottom Sheet compacte **Affichage** avec Framer Motion
