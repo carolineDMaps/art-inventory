@@ -42,9 +42,9 @@
 - [ ] Coder l'auto-scroll et l'**animation d'insertion Framer Motion** (carte légèrement inclinée qui glisse à sa place chromatique exacte)
 
 ## Étape 5 — Fiche Détail Plein Écran & Édition
-- [ ] Créer la vue plein écran remplie par `hexColor` avec contraste WCAG sur textes, icônes et illustration SVG des bâtonnets (opacité 25 %)
-- [ ] Connecter le swipe d'usure `<<< XX%` en direct sur la fiche détail (sauvegarde instantanée)
-- [ ] Ajouter le double bouton sombre `← | →` en bas à droite pour naviguer vers la couleur précédente/suivante
+- [x] Créer la vue plein écran remplie par `hexColor` avec contraste WCAG sur textes, icônes et illustration SVG des bâtonnets
+- [x] Connecter le swipe d'usure `<<< XX%` en direct sur la fiche détail (sauvegarde instantanée)
+- [x] Ajouter le double bouton sombre `← | →` en bas à droite pour naviguer vers la couleur précédente/suivante
 - [ ] Créer le mode **Modifier la couleur** dans la Bottom Sheet sombre (pré-remplissage + champ `Notes` + bouton `Supprimer` avec confirmation)
 
 ## Étape 6 — Burger Menu, Statistiques & Sauvegarde JSON
