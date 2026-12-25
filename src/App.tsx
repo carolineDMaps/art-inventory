@@ -1,17 +1,354 @@
-import starLogoUrl from './assets/Star_logo.svg'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  Grid2X2,
+  List,
+  Menu,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import starLogoUrl from './assets/star-logo.svg'
+import { mockSupplies } from './data/mockSupplies'
 import { useInventory } from './hooks/useInventory'
+import { getContrastColor } from './utils/contrast'
+import { filterSupplies } from './utils/filterSupplies'
+import { sortByNuance } from './utils/sortByNuance'
+
+type ViewMode = 'list' | 'grid'
+type OpenPopover = 'menu' | 'display' | null
 
 function App() {
-  const { supplies } = useInventory()
+  const { supplies, setSupplies } = useInventory()
+  const [viewMode, setViewMode] = useState<ViewMode>('list')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [openPopover, setOpenPopover] = useState<OpenPopover>(null)
+  const [isScrolled, setIsScrolled] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 140)
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    return () => window.removeEventListener('scroll', updateScrollState)
+  }, [])
+
+  useEffect(() => {
+    if (!announcement) return
+    const timeout = window.setTimeout(() => setAnnouncement(''), 2600)
+    return () => window.clearTimeout(timeout)
+  }, [announcement])
+
+  const visibleSupplies = useMemo(
+    () => filterSupplies(sortByNuance(supplies), searchTerm),
+    [searchTerm, supplies],
+  )
+
+  const activeMedium = supplies[0]?.medium ?? 'Oil pastel'
+  const mediumLabel = activeMedium.toLowerCase().endsWith('s')
+    ? activeMedium
+    : `${activeMedium}s`
+
+  const requestAdd = () => {
+    setOpenPopover(null)
+    setAnnouncement('L’ajout de pastels sera disponible dans un prochain lot.')
+  }
+
+  const openSearch = () => {
+    if (searchOpen) setSearchTerm('')
+    setSearchOpen(!searchOpen)
+    setOpenPopover(null)
+  }
+
+  const menuControl = (
+    <div className="popover-anchor">
+      <button
+        aria-expanded={openPopover === 'menu'}
+        aria-label="Ouvrir le menu"
+        className="toolbar-icon-button"
+        onClick={() => setOpenPopover(openPopover === 'menu' ? null : 'menu')}
+        type="button"
+      >
+        <Menu aria-hidden="true" size={28} strokeWidth={2.5} />
+      </button>
+      <AnimatePresence>
+        {openPopover === 'menu' && (
+          <motion.div
+            animate={{ opacity: 1, y: 0 }}
+            className="toolbar-popover menu-popover"
+            exit={{ opacity: 0, y: -4 }}
+            initial={{ opacity: 0, y: -4 }}
+            role="menu"
+            transition={{ duration: 0.16 }}
+          >
+            <button
+              className="popover-item"
+              onClick={() => {
+                setOpenPopover(null)
+                setSearchOpen(false)
+                setSearchTerm('')
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Inventaire
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+
+  const controls = (
+    <div className="toolbar-controls">
+      {isScrolled && menuControl}
+      <div className="toolbar-spacer" />
+
+      <button
+        aria-expanded={searchOpen}
+        aria-label={searchOpen ? 'Fermer la recherche' : 'Rechercher une couleur'}
+        className="toolbar-icon-button search-action"
+        onClick={openSearch}
+        type="button"
+      >
+        {searchOpen ? (
+          <X aria-hidden="true" size={19} strokeWidth={1.8} />
+        ) : (
+          <Search aria-hidden="true" size={19} strokeWidth={1.8} />
+        )}
+      </button>
+
+      <div className="popover-anchor">
+        <button
+          aria-expanded={openPopover === 'display'}
+          aria-label="Choisir le mode d’affichage"
+          className="display-button"
+          onClick={() => setOpenPopover(openPopover === 'display' ? null : 'display')}
+          type="button"
+        >
+          <SlidersHorizontal aria-hidden="true" size={15} strokeWidth={1.8} />
+          <span>Affichage</span>
+        </button>
+        <AnimatePresence>
+          {openPopover === 'display' && (
+            <motion.div
+              animate={{ opacity: 1, y: 0 }}
+              className="toolbar-popover display-popover"
+              exit={{ opacity: 0, y: -4 }}
+              initial={{ opacity: 0, y: -4 }}
+              role="group"
+              transition={{ duration: 0.16 }}
+            >
+              <span className="popover-label">Vue</span>
+              <button
+                aria-pressed={viewMode === 'list'}
+                className={`view-option${viewMode === 'list' ? ' is-selected' : ''}`}
+                onClick={() => {
+                  setViewMode('list')
+                  setOpenPopover(null)
+                }}
+                type="button"
+              >
+                <List aria-hidden="true" size={17} />
+                Liste
+              </button>
+              <button
+                aria-pressed={viewMode === 'grid'}
+                className={`view-option${viewMode === 'grid' ? ' is-selected' : ''}`}
+                onClick={() => {
+                  setViewMode('grid')
+                  setOpenPopover(null)
+                }}
+                type="button"
+              >
+                <Grid2X2 aria-hidden="true" size={16} />
+                Grille
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  )
 
   return (
-    <main className="min-h-dvh bg-cream px-6 py-[env(safe-area-inset-top)] text-ink-dark">
-      <header className="mx-auto flex max-w-md items-center justify-between pt-6">
-        <h1 className="text-3xl font-medium tracking-tight">Art Inventory</h1>
-        <img className="h-8 w-8" src={starLogoUrl} alt="" />
-      </header>
-      <p className="mx-auto mt-8 max-w-md text-sm opacity-80">
-        Oil pastels · {supplies.length} couleurs
+    <main className="home-page">
+      <div className="home-content">
+        <header className="editorial-header">
+          <div aria-hidden={isScrolled} className="masthead-menu" inert={isScrolled}>
+            {menuControl}
+          </div>
+          <h1 aria-label="Art Inventory" className="editorial-title">
+            <span className="title-first-line">
+              <span>Art</span>
+              <img alt="" className="star-logo" src={starLogoUrl} />
+            </span>
+            <span className="title-second-line">Inventory</span>
+          </h1>
+        </header>
+
+        <section aria-label="Commandes de l’inventaire" className="inventory-toolbar">
+          <p aria-live="polite" className="inventory-summary">
+            <span className="medium-label">{mediumLabel}</span>
+            <span className="color-count">
+              {supplies.length} {supplies.length === 1 ? 'couleur' : 'couleurs'}
+            </span>
+          </p>
+          <div className="toolbar-slot">
+            <AnimatePresence initial={false} mode="wait">
+              {isScrolled ? (
+                <motion.div
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  className="floating-toolbar"
+                  exit={{ opacity: 0, y: -10, scale: 0.97 }}
+                  initial={{ opacity: 0, y: -10, scale: 0.97 }}
+                  key="floating"
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                >
+                  {controls}
+                </motion.div>
+              ) : (
+                <motion.div
+                  animate={{ opacity: 1, y: 0 }}
+                  className="inline-toolbar"
+                  exit={{ opacity: 0, y: -6 }}
+                  initial={{ opacity: 0, y: -6 }}
+                  key="inline"
+                  transition={{ duration: 0.16 }}
+                >
+                  {controls}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </section>
+
+        <AnimatePresence initial={false}>
+          {searchOpen && (
+            <motion.div
+              animate={{ opacity: 1, height: 'auto' }}
+              className={`search-field-wrap${isScrolled ? ' search-field-wrap-floating' : ''}`}
+              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+            >
+              <label className={`search-field${isScrolled ? ' search-field-floating' : ''}`}>
+                <Search aria-hidden="true" size={18} strokeWidth={1.8} />
+                <input
+                  autoComplete="off"
+                  autoFocus
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  placeholder="Couleur, marque ou référence"
+                  type="search"
+                  value={searchTerm}
+                />
+                {searchTerm && (
+                  <button
+                    aria-label="Effacer la recherche"
+                    className="clear-search"
+                    onClick={() => setSearchTerm('')}
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={17} />
+                  </button>
+                )}
+              </label>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <section aria-label="Nuancier de couleurs" className="inventory-section">
+          {searchTerm && (
+            <p aria-live="polite" className="result-count">
+              {visibleSupplies.length} {visibleSupplies.length === 1 ? 'résultat' : 'résultats'}
+            </p>
+          )}
+
+          {visibleSupplies.length > 0 ? (
+            <motion.div
+              className={viewMode === 'list' ? 'supply-list' : 'supply-grid'}
+              layout
+            >
+              <AnimatePresence initial={false}>
+                {visibleSupplies.map((supply, index) => {
+                  const contrast = getContrastColor(supply.hexColor)
+                  const cardStyle = {
+                    backgroundColor: supply.hexColor,
+                    color: contrast,
+                  }
+                  const metadata = [
+                    supply.brand,
+                    supply.reference,
+                    `${supply.wearLevel}%`,
+                  ].filter(Boolean).join(' · ')
+
+                  return (
+                    <motion.article
+                      aria-label={`${supply.name}, ${metadata}`}
+                      className={`supply-card${viewMode === 'list' ? ' supply-card-list' : ' supply-card-grid'}`}
+                      key={supply.id}
+                      layout
+                      style={{
+                        ...cardStyle,
+                        zIndex: index + 1,
+                      }}
+                      transition={{ layout: { type: 'spring', stiffness: 360, damping: 32 } }}
+                    >
+                      <div>
+                        <h2>{supply.name}</h2>
+                        <p>{metadata}</p>
+                      </div>
+                    </motion.article>
+                  )
+                })}
+              </AnimatePresence>
+            </motion.div>
+          ) : supplies.length === 0 && !searchTerm ? (
+            <div className="empty-state">
+              <div aria-hidden="true" className="empty-mark">
+                <Grid2X2 size={26} strokeWidth={1.4} />
+              </div>
+              <h2>Votre nuancier commence ici</h2>
+              <p>Ajoutez vos couleurs ou rechargez le jeu de pastels d’exemple.</p>
+              <button
+                className="sample-button"
+                onClick={() => {
+                  setSupplies(mockSupplies)
+                  setAnnouncement('Les huit pastels d’exemple ont été chargés.')
+                }}
+                type="button"
+              >
+                Charger 8 pastels d’exemple
+              </button>
+              <button className="empty-add-button" onClick={requestAdd} type="button">
+                Ajouter ma première couleur
+              </button>
+            </div>
+          ) : (
+            <div className="no-results">
+              <p>Aucune couleur ne correspond à « {searchTerm} ».</p>
+              <button onClick={() => setSearchTerm('')} type="button">Effacer la recherche</button>
+            </div>
+          )}
+        </section>
+
+        <footer className="home-footer">
+          <span>{supplies.length} {supplies.length === 1 ? 'bâtonnet' : 'bâtonnets'} dans votre collection</span>
+        </footer>
+      </div>
+
+      <button
+        aria-label="Ajouter une couleur"
+        className="add-fab"
+        onClick={requestAdd}
+        type="button"
+      >
+        <Plus aria-hidden="true" size={25} strokeWidth={1.8} />
+      </button>
+      <p aria-live="polite" className={`announcement${announcement ? ' is-visible' : ''}`}>
+        {announcement}
       </p>
     </main>
   )
