@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Check, PaintBucket, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { getBrandOptions } from '../data/brands'
 import type { ArtSupply } from '../types/artSupply'
 import { getContrastColor } from '../utils/contrast'
 import { WearControl } from './WearControl'
@@ -18,7 +19,8 @@ interface SupplyFormProps {
 
 export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: SupplyFormProps) {
   const [name, setName] = useState(supply?.name ?? '')
-  const [brand, setBrand] = useState(supply?.brand ?? '')
+  const [brandSelection, setBrandSelection] = useState(supply?.brand.trim() ? `brand:${supply.brand.trim()}` : '')
+  const [otherBrand, setOtherBrand] = useState('')
   const [reference, setReference] = useState(supply?.reference ?? '')
   const [hexColor, setHexColor] = useState(supply?.hexColor ?? '')
   const [wearLevel, setWearLevel] = useState(supply?.wearLevel ?? 100)
@@ -29,6 +31,8 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
   const colorButtonRef = useRef<HTMLButtonElement>(null)
   const formScroll = useRef(0)
   const wasPickerOpen = useRef(false)
+  const brandOptions = getBrandOptions(brands, supply?.brand)
+  const brand = brandSelection === 'other' ? otherBrand : brandSelection.slice('brand:'.length)
   const colorValid = /^#[\da-f]{6}$/i.test(hexColor)
   const valid = Boolean(name.trim() && brand.trim() && colorValid)
 
@@ -66,7 +70,7 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
     }
     if (event.key !== 'Tab') return
     const focusable = sheetRef.current?.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
     )
     const visible = [...(focusable ?? [])].filter((element) => !element.closest('[hidden]'))
     if (!visible.length) return
@@ -139,10 +143,17 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
               <input id="supply-name" onChange={(event) => setName(event.target.value)} placeholder="Ex : Lemon Green" required value={name} />
 
               <label htmlFor="supply-brand">Marque</label>
-              <input id="supply-brand" list="supply-brands" onChange={(event) => setBrand(event.target.value)} placeholder="Ex : Caran d’Ache" required value={brand} />
-              <datalist id="supply-brands">
-                {brands.map((item) => <option key={item} value={item} />)}
-              </datalist>
+              <select id="supply-brand" onChange={(event) => setBrandSelection(event.target.value)} required value={brandSelection}>
+                <option disabled value="">Choisir une marque</option>
+                {brandOptions.map((item) => <option key={item} value={`brand:${item}`}>{item}</option>)}
+                <option value="other">Autre marque…</option>
+              </select>
+              {brandSelection === 'other' && (
+                <>
+                  <label htmlFor="supply-other-brand">Nom de la marque</label>
+                  <input id="supply-other-brand" onChange={(event) => setOtherBrand(event.target.value)} placeholder="Saisir une marque" required value={otherBrand} />
+                </>
+              )}
 
               <label htmlFor="supply-reference">Référence <span>(facultatif)</span></label>
               <input id="supply-reference" onChange={(event) => setReference(event.target.value)} placeholder="Ex : 089797.098" value={reference} />

@@ -103,7 +103,7 @@ function App() {
     <AnimatePresence>
       {formMode && (
         <SupplyForm
-          brands={[...new Set(supplies.map((supply) => supply.brand).filter(Boolean))]}
+          brands={supplies.map((supply) => supply.brand)}
           key={formMode}
           returnFocus={formTrigger.current}
           onClose={() => setFormMode(null)}

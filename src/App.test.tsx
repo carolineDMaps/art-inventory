@@ -399,6 +399,15 @@ describe('shared pastel form', () => {
     })
   }
 
+  const selectBrand = async (value: string) => {
+    const select = container.querySelector<HTMLSelectElement>('#supply-brand')
+    if (!select) throw new Error('Brand selector missing')
+    await act(async () => {
+      select.value = value
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  }
+
   beforeEach(() => {
     Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', { configurable: true, value: true })
     localStorage.clear()
@@ -446,7 +455,8 @@ describe('shared pastel form', () => {
     const submit = container.querySelector<HTMLButtonElement>('.sheet-submit')
     expect(submit?.disabled).toBe(true)
     await setField('#supply-name', '  Bleu nuit  ')
-    await setField('#supply-brand', '  Maison  ')
+    await selectBrand('other')
+    await setField('#supply-other-brand', '  Maison  ')
     await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
     await setField('#supply-hex', '#12XY00')
     expect(submit?.disabled).toBe(true)
@@ -470,6 +480,66 @@ describe('shared pastel form', () => {
     root = createRoot(container)
     await act(async () => root.render(<App />))
     expect(container.querySelector('.supply-card h2')?.textContent).toBe('Bleu nuit')
+    await act(async () => container.querySelector<HTMLButtonElement>('.add-fab')?.click())
+    expect([...container.querySelectorAll<HTMLOptionElement>('#supply-brand option')]
+      .some((option) => option.textContent === 'Maison')).toBe(true)
+  })
+
+  it('offers reference and collection brands, deduplicated and ordered by frequency', async () => {
+    const stored = [
+      { ...mockSupplies[0], brand: 'Atelier personnel' },
+      { ...mockSupplies[1], brand: 'sennelier' },
+      { ...mockSupplies[2], brand: 'Sennelier' },
+      { ...mockSupplies[3], brand: "Caran d’Ache" },
+    ]
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(stored))
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('.add-fab')?.click())
+    const select = container.querySelector<HTMLSelectElement>('#supply-brand')
+    const options = [...(select?.options ?? [])]
+    expect(options[0].textContent).toBe('Choisir une marque')
+    expect(options[1].textContent).toBe('sennelier')
+    expect(options.filter((option) => option.textContent?.toLowerCase() === 'sennelier')).toHaveLength(1)
+    expect(options.filter((option) => option.textContent?.replace('’', "'") === "Caran d'Ache")).toHaveLength(1)
+    expect(options.some((option) => option.textContent === 'Atelier personnel')).toBe(true)
+    expect(options.some((option) => option.textContent === 'Mungyo')).toBe(true)
+    expect(options.at(-1)?.textContent).toBe('Autre marque…')
+    await selectBrand('brand:Mungyo')
+    expect(container.querySelector('#supply-other-brand')).toBeNull()
+    await selectBrand('other')
+    expect(container.querySelector<HTMLInputElement>('#supply-other-brand')?.value).toBe('')
+    await setField('#supply-other-brand', '  ')
+    await setField('#supply-name', 'Test')
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.color-selection-submit')?.click())
+    expect(container.querySelector<HTMLButtonElement>('.sheet-submit')?.disabled).toBe(true)
+    await setField('#supply-other-brand', 'Nouvelle marque')
+    expect(container.querySelector<HTMLButtonElement>('.sheet-submit')?.disabled).toBe(false)
+    await selectBrand('brand:Mungyo')
+    expect(container.querySelector<HTMLButtonElement>('.sheet-submit')?.disabled).toBe(false)
+    await selectBrand('other')
+    expect(container.querySelector<HTMLInputElement>('#supply-other-brand')?.value).toBe('Nouvelle marque')
+    await selectBrand('brand:Mungyo')
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
+    const saved = JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')
+    expect(saved).toHaveLength(stored.length + 1)
+    expect(saved.at(-1)).toMatchObject({ name: 'Test', brand: 'Mungyo' })
+  })
+
+  it('preselects an existing custom brand in edit without changing its spelling', async () => {
+    const supplies = [
+      { ...mockSupplies[0], brand: 'atelier privé' },
+      { ...mockSupplies[1], brand: 'Atelier Privé' },
+    ]
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(supplies))
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>(`[data-supply-id="${supplies[1].id}"]`)?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.detail-edit')?.click())
+    const select = container.querySelector<HTMLSelectElement>('#supply-brand')
+    expect(select?.selectedOptions[0].textContent).toBe('Atelier Privé')
+    expect([...select!.options].filter((option) => option.textContent?.toLowerCase() === 'atelier privé')).toHaveLength(1)
+    await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')[1].brand).toBe('Atelier Privé')
   })
 
   it('edits the selected pastel, preserves its identity and restores detail and inventory focus', async () => {
@@ -661,7 +731,8 @@ describe('shared pastel form', () => {
     await render()
     await act(async () => container.querySelector<HTMLButtonElement>('.welcome-cta')?.click())
     await setField('#supply-name', 'Vert')
-    await setField('#supply-brand', 'Maison')
+    await selectBrand('other')
+    await setField('#supply-other-brand', 'Maison')
     await act(async () => container.querySelector<HTMLButtonElement>('.sheet-color')?.click())
     const field = container.querySelector<HTMLInputElement>('#supply-hex')
     field?.focus()

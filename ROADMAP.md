@@ -35,7 +35,7 @@
 - [ ] Connecter le *Segmented Control* (`Liste` | `Grille`) et les 3 tris (`Nuances`, `Usure` croissant, `Marque` A-Z)
 
 ## Étape 4 — Bottom Sheet « Ajouter une couleur » & Animation d'insertion
-- [x] Créer la Bottom Sheet sombre (`#1A191C`) avec les champs `Nom`, `Marque` (auto-complétion sur les marques existantes) et `Référence`
+- [x] Créer la Bottom Sheet sombre (`#1A191C`) avec les champs `Nom`, `Marque` (sélecteur de marques de référence et de la collection, avec saisie d'une autre marque) et `Référence`
 - [x] Coder le composant tactile **Niveau d'usure (`<<< 100%`)** : swipe gauche/droite avec jauge de fond + fallback tap `-10% / +10%`
 - [x] Coder la pilule **`Identifier la couleur`** ouvrant une sous-vue dédiée avec picker circulaire (anneau de teinte + disque saturation/luminosité, poignées à double contour, gestes tactiles et clavier), sliders et HEX court/long synchronisés avec un aperçu couleur sans texte (défaut `#418182`, dernière couleur valide conservée pendant la frappe) ; retour sans modification ou validation vers **`Couleur identifiée ✓`** teintée
 - [ ] Coder la fonction **Appareil photo + Pipette** (ouverture image sur `<canvas>` + extraction du code HEX au tap sur le pigment)

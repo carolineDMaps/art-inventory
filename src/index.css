@@ -34,7 +34,8 @@ button {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
@@ -978,6 +979,7 @@ input:focus-visible {
 }
 
 .sheet-content form > input,
+.sheet-content form > select,
 .sheet-content textarea {
   box-sizing: border-box;
   width: 100%;
@@ -989,6 +991,28 @@ input:focus-visible {
   font: inherit;
   font-size: 16px;
   padding: 14px 18px;
+}
+
+.sheet-content form > select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #F5F2ED 50%),
+    linear-gradient(135deg, #F5F2ED 50%, transparent 50%);
+  background-position: calc(100% - 24px) center, calc(100% - 18px) center;
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  cursor: pointer;
+  padding-right: 42px;
+}
+
+.sheet-content form > select:invalid {
+  color: #71717A;
+}
+
+.sheet-content form > select option {
+  color: #F5F2ED;
+  background: #2A292E;
 }
 
 .sheet-content textarea {
