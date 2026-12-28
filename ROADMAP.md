@@ -54,6 +54,7 @@
 - [ ] Coder les fonctions **Exporter en `.json`** et **Importer un `.json`**
 
 ## Étape 7 — Configuration PWA & Mise en ligne
+- [x] Configurer le build et le workflow GitHub Pages pour le sous-chemin `/art-inventory/`
 - [ ] Configurer `vite-plugin-pwa` (mode `standalone`, cache hors-ligne des assets et de la police Jost, icônes `192x192` et `512x512`)
 - [ ] Vérifier les *Safe Areas* iOS/Android et l'absence de zoom sur les inputs (`font-size >= 16px`)
 - [ ] Déployer sur **Vercel** et tester l'installation sur l'écran d'accueil du smartphone
