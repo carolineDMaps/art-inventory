@@ -1239,12 +1239,18 @@ select:focus-visible {
 
 .color-selection-view .sheet-heading,
 .brand-selection-view .sheet-heading {
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(76px, 1fr) minmax(0, auto) minmax(76px, 1fr);
+}
+
+.color-selection-view .color-selection-back,
+.brand-selection-view .color-selection-back {
+  justify-self: start;
 }
 
 .color-selection-view .sheet-heading h2,
 .brand-selection-view .sheet-heading h2 {
-  order: -1;
+  text-align: center;
 }
 
 .color-selection-preview {
