@@ -11,10 +11,12 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EditorialTitle } from './components/EditorialTitle'
 import { SupplyDetail } from './components/SupplyDetail'
+import { SupplyForm } from './components/SupplyForm'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { mockSupplies } from './data/mockSupplies'
 import { useInventory } from './hooks/useInventory'
 import { useWelcomeScreen } from './hooks/useWelcomeScreen'
+import { createArtSupply } from './types/artSupply'
 import { getContrastColor } from './utils/contrast'
 import { filterSupplies } from './utils/filterSupplies'
 import { sortByNuance } from './utils/sortByNuance'
@@ -33,8 +35,11 @@ function App() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
+  const [newSupplyId, setNewSupplyId] = useState<string | null>(null)
   const lastSelectedId = useRef<string | null>(null)
   const homeScrollPosition = useRef(0)
+  const formTrigger = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 140)
@@ -56,12 +61,20 @@ function App() {
   const selectedSupply = supplies.find((supply) => supply.id === selectedId)
 
   useLayoutEffect(() => {
+    if (!newSupplyId || formMode || selectedId || welcomeRequested) return
+    const card = [...document.querySelectorAll<HTMLElement>('[data-supply-id]')]
+      .find((element) => element.dataset.supplyId === newSupplyId)
+    card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [newSupplyId, formMode, selectedId, welcomeRequested])
+
+  useLayoutEffect(() => {
     if (selectedId || !lastSelectedId.current) return
 
     window.scrollTo(0, homeScrollPosition.current)
     const card = [...document.querySelectorAll<HTMLButtonElement>('[data-supply-id]')]
       .find((button) => button.dataset.supplyId === lastSelectedId.current)
-    card?.focus({ preventScroll: true })
+    if (card) card.focus({ preventScroll: true })
+    else document.querySelector<HTMLInputElement>('.search-field input')?.focus({ preventScroll: true })
     lastSelectedId.current = null
   }, [selectedId])
 
@@ -70,9 +83,10 @@ function App() {
     ? activeMedium
     : `${activeMedium}s`
 
-  const requestAdd = () => {
+  const requestAdd = (trigger: HTMLElement) => {
+    formTrigger.current = trigger
     setOpenPopover(null)
-    setAnnouncement('L’ajout de pastels sera disponible dans un prochain lot.')
+    setFormMode('create')
   }
 
   const loadSamples = () => {
@@ -85,6 +99,38 @@ function App() {
     setWelcomeRequested(false)
   }
 
+  const sheet = (
+    <AnimatePresence>
+      {formMode && (
+        <SupplyForm
+          brands={supplies.map((supply) => supply.brand)}
+          key={formMode}
+          returnFocus={formTrigger.current}
+          onClose={() => setFormMode(null)}
+          onSave={(fields) => {
+            if (formMode === 'edit' && selectedSupply) {
+              setSupplies((current) => current.map((supply) =>
+                supply.id === selectedSupply.id ? { ...supply, ...fields } : supply,
+              ))
+            } else if (formMode === 'create') {
+              const supply = createArtSupply({
+                ...fields,
+                id: crypto.randomUUID(),
+                createdAt: new Date().toISOString(),
+              })
+              setSearchTerm('')
+              setSupplies((current) => [...current, supply])
+              setNewSupplyId(supply.id)
+              leaveWelcome()
+            }
+            setFormMode(null)
+          }}
+          supply={formMode === 'edit' ? selectedSupply : undefined}
+        />
+      )}
+    </AnimatePresence>
+  )
+
   if (selectedSupply) {
     const index = visibleSupplies.findIndex((supply) => supply.id === selectedSupply.id)
     const navigateTo = (id: string) => {
@@ -93,8 +139,14 @@ function App() {
     }
 
     return (
+      <>
+      <div inert={Boolean(formMode)}>
       <SupplyDetail
         onBack={() => setSelectedId(null)}
+        onEdit={(trigger) => {
+          formTrigger.current = trigger
+          setFormMode('edit')
+        }}
         onNext={index >= 0 && index < visibleSupplies.length - 1
           ? () => navigateTo(visibleSupplies[index + 1].id)
           : undefined}
@@ -104,16 +156,18 @@ function App() {
         ))}
         supply={selectedSupply}
       />
+      </div>
+      {sheet}
+      </>
     )
   }
 
   if (welcomeRequested || (supplies.length === 0 && !welcome.dismissed)) {
     return (
+      <>
+      <div inert={Boolean(formMode)}>
       <WelcomeScreen
-        onAddFirstColor={() => {
-          leaveWelcome()
-          requestAdd()
-        }}
+        onAddFirstColor={requestAdd}
         onExploreInventory={leaveWelcome}
         onLoadSamples={
           supplies.length === 0
@@ -124,6 +178,9 @@ function App() {
             : undefined
         }
       />
+      </div>
+      {sheet}
+      </>
     )
   }
 
@@ -262,7 +319,8 @@ function App() {
   )
 
   return (
-    <main className="home-page">
+    <>
+    <main className="home-page" inert={Boolean(formMode)}>
       <div className="home-content">
         <header className="editorial-header">
           <div aria-hidden={isScrolled} className="masthead-menu" inert={isScrolled}>
@@ -368,14 +426,19 @@ function App() {
 
                   return (
                     <motion.article
+                      animate={{ opacity: 1, rotate: 0, y: 0 }}
                       className={`supply-card${viewMode === 'list' ? ' supply-card-list' : ' supply-card-grid'}`}
                       key={supply.id}
+                      initial={supply.id === newSupplyId ? { opacity: 0, rotate: 4, y: 18 } : false}
+                      onAnimationComplete={() => {
+                        if (supply.id === newSupplyId) setNewSupplyId(null)
+                      }}
                       layout
                       style={{
                         ...cardStyle,
                         zIndex: index + 1,
                       }}
-                      transition={{ layout: { type: 'spring', stiffness: 360, damping: 32 } }}
+                      transition={{ type: 'spring', stiffness: 220, damping: 22, layout: { type: 'spring', stiffness: 360, damping: 32 } }}
                     >
                       <button
                         aria-label={`Voir ${supply.name}, ${metadata}`}
@@ -412,7 +475,7 @@ function App() {
               >
                 Charger 8 pastels d’exemple
               </button>
-              <button className="empty-add-button" onClick={requestAdd} type="button">
+              <button className="empty-add-button" onClick={(event) => requestAdd(event.currentTarget)} type="button">
                 Ajouter ma première couleur
               </button>
             </div>
@@ -432,7 +495,7 @@ function App() {
       <button
         aria-label="Ajouter une couleur"
         className="add-fab"
-        onClick={requestAdd}
+        onClick={(event) => requestAdd(event.currentTarget)}
         type="button"
       >
         <Plus aria-hidden="true" size={25} strokeWidth={1.8} />
@@ -441,6 +504,8 @@ function App() {
         {announcement}
       </p>
     </main>
+    {sheet}
+    </>
   )
 }
 

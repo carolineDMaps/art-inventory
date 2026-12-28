@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react'
+import { useRef, type CSSProperties, type PointerEvent } from 'react'
 
 interface WearControlProps {
   value: number
@@ -45,7 +45,7 @@ export function WearControl({ value, onChange }: WearControlProps) {
   }
 
   return (
-    <div className="detail-wear">
+    <div className="detail-wear" style={{ '--wear-level': `${value}%` } as CSSProperties}>
       <span aria-hidden="true" className="detail-wear-arrows">‹‹‹</span>
       <span aria-hidden="true" className="detail-wear-value">{value}%</span>
       <input
