@@ -413,6 +413,33 @@ describe('shared pastel form', () => {
     vi.restoreAllMocks()
   })
 
+  it.each(['welcome', 'inventory', 'detail'])('opens %s at the top without focusing a field', async (entry) => {
+    if (entry !== 'welcome') localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
+    await render()
+
+    if (entry === 'inventory') {
+      await act(async () => container.querySelector<HTMLButtonElement>('.search-action')?.click())
+      expect(document.activeElement).toBe(container.querySelector('.search-field input'))
+    } else if (entry === 'detail') {
+      await act(async () => container.querySelector<HTMLButtonElement>('[data-supply-id]')?.click())
+    }
+
+    const trigger = container.querySelector<HTMLButtonElement>(
+      entry === 'welcome' ? '.welcome-cta' : entry === 'inventory' ? '.add-fab' : '.detail-edit',
+    )
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    await act(async () => trigger?.click())
+
+    const sheet = container.querySelector<HTMLElement>('.sheet-content')
+    const name = container.querySelector<HTMLInputElement>('#supply-name')
+    expect(sheet?.scrollTop).toBe(0)
+    expect(document.activeElement?.matches('input, textarea, [contenteditable="true"]')).toBe(false)
+    expect(focus).not.toHaveBeenCalled()
+    expect(name).not.toBeNull()
+    name?.focus()
+    expect(document.activeElement).toBe(name)
+  })
+
   it('validates and saves a new pastel from welcome, including its wear and notes', async () => {
     await render()
     await act(async () => container.querySelector<HTMLButtonElement>('.welcome-cta')?.click())

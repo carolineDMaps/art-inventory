@@ -32,10 +32,16 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
   const colorValid = /^#[\da-f]{6}$/i.test(hexColor)
   const valid = Boolean(name.trim() && brand.trim() && colorValid)
 
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active.matches('input, textarea, [contenteditable="true"]')) {
+      active.blur()
+    }
+  }, [])
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    sheetRef.current?.querySelector<HTMLInputElement>('#supply-name')?.focus()
     return () => {
       document.body.style.overflow = previousOverflow
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true })
