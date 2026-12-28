@@ -1,4 +1,4 @@
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, Search } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 interface BrandSelectionViewProps {
@@ -28,16 +28,19 @@ export function BrandSelectionView({ brands, selected, onCancel, onSelect }: Bra
         </button>
         <h2 id="brand-selection-title">Choisir une marque</h2>
       </div>
-      <label className="brand-search-label" htmlFor="brand-search">Rechercher une marque</label>
-      <input
-        autoComplete="off"
-        className="brand-search"
-        id="brand-search"
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Rechercher une marque"
-        type="search"
-        value={query}
-      />
+      <div className="brand-search-wrap">
+        <Search aria-hidden="true" size={20} />
+        <input
+          aria-label="Rechercher une marque"
+          autoComplete="off"
+          className="brand-search"
+          id="brand-search"
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Rechercher une marque"
+          type="search"
+          value={query}
+        />
+      </div>
       <div aria-label="Marques disponibles" className="brand-list" role="group">
         {filtered.map((brand) => (
           <button

@@ -499,6 +499,10 @@ describe('shared pastel form', () => {
     const trigger = container.querySelector<HTMLButtonElement>('#supply-brand')
     expect(trigger?.textContent).toBe('Choisir une marque')
     await act(async () => trigger?.click())
+    const search = container.querySelector<HTMLInputElement>('#brand-search')
+    expect(search?.getAttribute('aria-label')).toBe('Rechercher une marque')
+    expect(container.querySelector('label[for="brand-search"]')).toBeNull()
+    expect(container.querySelector('.brand-search-wrap svg')?.getAttribute('aria-hidden')).toBe('true')
     const options = [...container.querySelectorAll<HTMLButtonElement>('.brand-option')]
     expect(options[0].textContent).toBe('sennelier')
     expect(options.filter((option) => option.textContent?.toLowerCase() === 'sennelier')).toHaveLength(1)
