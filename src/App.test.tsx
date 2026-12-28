@@ -400,12 +400,12 @@ describe('shared pastel form', () => {
   }
 
   const selectBrand = async (value: string) => {
-    const select = container.querySelector<HTMLSelectElement>('#supply-brand')
-    if (!select) throw new Error('Brand selector missing')
-    await act(async () => {
-      select.value = value
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    await act(async () => container.querySelector<HTMLButtonElement>('#supply-brand')?.click())
+    const name = value === 'other' ? 'Autre marque…' : value.slice('brand:'.length)
+    const option = [...container.querySelectorAll<HTMLButtonElement>('.brand-option')]
+      .find((button) => button.textContent?.trim() === name)
+    if (!option) throw new Error(`Missing brand: ${name}`)
+    await act(async () => option.click())
   }
 
   beforeEach(() => {
@@ -481,7 +481,8 @@ describe('shared pastel form', () => {
     await act(async () => root.render(<App />))
     expect(container.querySelector('.supply-card h2')?.textContent).toBe('Bleu nuit')
     await act(async () => container.querySelector<HTMLButtonElement>('.add-fab')?.click())
-    expect([...container.querySelectorAll<HTMLOptionElement>('#supply-brand option')]
+    await act(async () => container.querySelector<HTMLButtonElement>('#supply-brand')?.click())
+    expect([...container.querySelectorAll<HTMLButtonElement>('.brand-option')]
       .some((option) => option.textContent === 'Maison')).toBe(true)
   })
 
@@ -495,15 +496,23 @@ describe('shared pastel form', () => {
     localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(stored))
     await render()
     await act(async () => container.querySelector<HTMLButtonElement>('.add-fab')?.click())
-    const select = container.querySelector<HTMLSelectElement>('#supply-brand')
-    const options = [...(select?.options ?? [])]
-    expect(options[0].textContent).toBe('Choisir une marque')
-    expect(options[1].textContent).toBe('sennelier')
+    const trigger = container.querySelector<HTMLButtonElement>('#supply-brand')
+    expect(trigger?.textContent).toBe('Choisir une marque')
+    await act(async () => trigger?.click())
+    const options = [...container.querySelectorAll<HTMLButtonElement>('.brand-option')]
+    expect(options[0].textContent).toBe('sennelier')
     expect(options.filter((option) => option.textContent?.toLowerCase() === 'sennelier')).toHaveLength(1)
     expect(options.filter((option) => option.textContent?.replace('’', "'") === "Caran d'Ache")).toHaveLength(1)
     expect(options.some((option) => option.textContent === 'Atelier personnel')).toBe(true)
     expect(options.some((option) => option.textContent === 'Mungyo')).toBe(true)
     expect(options.at(-1)?.textContent).toBe('Autre marque…')
+    await setField('#brand-search', 'ATELIER')
+    expect([...container.querySelectorAll<HTMLButtonElement>('.brand-option')].map((option) => option.textContent))
+      .toEqual(['Atelier personnel', 'Autre marque…'])
+    await setField('#brand-search', 'aucune')
+    expect(container.querySelector('.brand-no-results')?.textContent).toBe('Aucune marque trouvée.')
+    await act(async () => container.querySelector<HTMLButtonElement>('.brand-selection-view .color-selection-back')?.click())
+    expect(document.activeElement).toBe(trigger)
     await selectBrand('brand:Mungyo')
     expect(container.querySelector('#supply-other-brand')).toBeNull()
     await selectBrand('other')
@@ -535,11 +544,42 @@ describe('shared pastel form', () => {
     await render()
     await act(async () => container.querySelector<HTMLButtonElement>(`[data-supply-id="${supplies[1].id}"]`)?.click())
     await act(async () => container.querySelector<HTMLButtonElement>('.detail-edit')?.click())
-    const select = container.querySelector<HTMLSelectElement>('#supply-brand')
-    expect(select?.selectedOptions[0].textContent).toBe('Atelier Privé')
-    expect([...select!.options].filter((option) => option.textContent?.toLowerCase() === 'atelier privé')).toHaveLength(1)
+    const trigger = container.querySelector<HTMLButtonElement>('#supply-brand')
+    expect(trigger?.textContent).toBe('Atelier Privé')
+    await act(async () => trigger?.click())
+    const options = [...container.querySelectorAll<HTMLButtonElement>('.brand-option')]
+    expect(options.filter((option) => option.textContent?.toLowerCase() === 'atelier privé')).toHaveLength(1)
+    expect(options.find((option) => option.textContent === 'Atelier Privé')?.getAttribute('aria-pressed')).toBe('true')
+    await act(async () => container.querySelector<HTMLButtonElement>('.brand-selection-view .color-selection-back')?.click())
     await act(async () => container.querySelector<HTMLButtonElement>('.sheet-submit')?.click())
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')[1].brand).toBe('Atelier Privé')
+  })
+
+  it('cancels the brand view without changing the form, scroll position or selection', async () => {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
+    await render()
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-supply-id]')?.click())
+    await act(async () => container.querySelector<HTMLButtonElement>('.detail-edit')?.click())
+    await setField('#supply-name', 'Brouillon')
+    const scroll = container.querySelector<HTMLDivElement>('.sheet-content')
+    if (!scroll) throw new Error('Sheet content missing')
+    scroll.scrollTop = 90
+    const trigger = container.querySelector<HTMLButtonElement>('#supply-brand')
+    const original = trigger?.textContent
+    await act(async () => trigger?.click())
+    expect(container.querySelector('.brand-selection-view')).not.toBeNull()
+    expect(scroll.scrollTop).toBe(0)
+    expect(document.activeElement).toBe(container.querySelector('.brand-selection-view .color-selection-back'))
+    expect(document.activeElement).not.toBe(container.querySelector('#brand-search'))
+    await setField('#brand-search', 'Mungyo')
+    await act(async () => container.querySelector('[role="dialog"]')?.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' }),
+    ))
+    expect(container.querySelector('.brand-selection-view')).toBeNull()
+    expect(trigger?.textContent).toBe(original)
+    expect(document.activeElement).toBe(trigger)
+    expect(scroll.scrollTop).toBe(90)
+    expect(container.querySelector<HTMLInputElement>('#supply-name')?.value).toBe('Brouillon')
   })
 
   it('edits the selected pastel, preserves its identity and restores detail and inventory focus', async () => {

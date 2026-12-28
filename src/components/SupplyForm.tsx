@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion'
-import { Check, PaintBucket, X } from 'lucide-react'
+import { Check, ChevronRight, PaintBucket, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { getBrandOptions } from '../data/brands'
 import type { ArtSupply } from '../types/artSupply'
 import { getContrastColor } from '../utils/contrast'
 import { WearControl } from './WearControl'
 import { ColorSelectionView } from './ColorSelectionView'
+import { BrandSelectionView } from './BrandSelectionView'
 
 export type SupplyFields = Pick<ArtSupply, 'name' | 'brand' | 'reference' | 'hexColor' | 'wearLevel' | 'notes'>
 
@@ -25,12 +26,13 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
   const [hexColor, setHexColor] = useState(supply?.hexColor ?? '')
   const [wearLevel, setWearLevel] = useState(supply?.wearLevel ?? 100)
   const [notes, setNotes] = useState(supply?.notes ?? '')
-  const [pickerOpen, setPickerOpen] = useState(false)
+  const [view, setView] = useState<'form' | 'color' | 'brand'>('form')
   const sheetRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const colorButtonRef = useRef<HTMLButtonElement>(null)
+  const brandButtonRef = useRef<HTMLButtonElement>(null)
   const formScroll = useRef(0)
-  const wasPickerOpen = useRef(false)
+  const previousView = useRef(view)
   const brandOptions = getBrandOptions(brands, supply?.brand)
   const brand = brandSelection === 'other' ? otherBrand : brandSelection.slice('brand:'.length)
   const colorValid = /^#[\da-f]{6}$/i.test(hexColor)
@@ -53,13 +55,21 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
   }, [returnFocus])
 
   useLayoutEffect(() => {
-    if (contentRef.current) contentRef.current.scrollTop = pickerOpen ? 0 : formScroll.current
-    if (!pickerOpen && wasPickerOpen.current) colorButtonRef.current?.focus({ preventScroll: true })
-    wasPickerOpen.current = pickerOpen
-  }, [pickerOpen])
+    if (contentRef.current) contentRef.current.scrollTop = view === 'form' ? formScroll.current : 0
+    if (view === 'form' && previousView.current !== 'form') {
+      const trigger = previousView.current === 'color' ? colorButtonRef : brandButtonRef
+      trigger.current?.focus({ preventScroll: true })
+    }
+    previousView.current = view
+  }, [view])
+
+  const openView = (next: 'color' | 'brand') => {
+    formScroll.current = contentRef.current?.scrollTop ?? 0
+    setView(next)
+  }
 
   const dismissView = () => {
-    if (pickerOpen) setPickerOpen(false)
+    if (view !== 'form') setView('form')
     else onClose()
   }
 
@@ -108,7 +118,7 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
     >
       <motion.div
         animate={{ y: 0 }}
-        aria-labelledby={pickerOpen ? 'color-selection-title' : 'supply-form-title'}
+        aria-labelledby={view === 'color' ? 'color-selection-title' : view === 'brand' ? 'brand-selection-title' : 'supply-form-title'}
         aria-modal="true"
         className="supply-sheet"
         exit={{ y: '100%' }}
@@ -131,7 +141,7 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
           <span />
         </motion.div>
         <div className="sheet-content" ref={contentRef}>
-          <div hidden={pickerOpen}>
+          <div hidden={view !== 'form'}>
             <div className="sheet-heading">
               <h2 id="supply-form-title">{supply ? 'Modifier une couleur' : 'Ajouter une couleur'}</h2>
               <button aria-label="Fermer" className="sheet-close" onClick={onClose} type="button">
@@ -142,12 +152,20 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
               <label htmlFor="supply-name">Nom de la couleur</label>
               <input id="supply-name" onChange={(event) => setName(event.target.value)} placeholder="Ex : Lemon Green" required value={name} />
 
-              <label htmlFor="supply-brand">Marque</label>
-              <select id="supply-brand" onChange={(event) => setBrandSelection(event.target.value)} required value={brandSelection}>
-                <option disabled value="">Choisir une marque</option>
-                {brandOptions.map((item) => <option key={item} value={`brand:${item}`}>{item}</option>)}
-                <option value="other">Autre marque…</option>
-              </select>
+              <span className="sheet-label" id="supply-brand-label">Marque</span>
+              <button
+                aria-controls="brand-selection-view"
+                aria-expanded={view === 'brand'}
+                aria-labelledby="supply-brand-label supply-brand-value"
+                className={`brand-select${brandSelection ? '' : ' is-placeholder'}`}
+                id="supply-brand"
+                onClick={() => openView('brand')}
+                ref={brandButtonRef}
+                type="button"
+              >
+                <span id="supply-brand-value">{brandSelection === 'other' ? 'Autre marque…' : brand || 'Choisir une marque'}</span>
+                <ChevronRight aria-hidden="true" size={20} />
+              </button>
               {brandSelection === 'other' && (
                 <>
                   <label htmlFor="supply-other-brand">Nom de la marque</label>
@@ -163,12 +181,9 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
 
               <button
                 aria-controls="color-selection-view"
-                aria-expanded={pickerOpen}
+                aria-expanded={view === 'color'}
                 className="sheet-color"
-                onClick={() => {
-                  formScroll.current = contentRef.current?.scrollTop ?? 0
-                  setPickerOpen(true)
-                }}
+                onClick={() => openView('color')}
                 ref={colorButtonRef}
                 style={colorValid ? { backgroundColor: hexColor, color: getContrastColor(hexColor) } : undefined}
                 type="button"
@@ -183,14 +198,25 @@ export function SupplyForm({ supply, brands, onClose, onSave, returnFocus }: Sup
               </button>
             </form>
           </div>
-          {pickerOpen && (
+          {view === 'color' && (
             <ColorSelectionView
               hexColor={hexColor}
-              onCancel={() => setPickerOpen(false)}
+              onCancel={() => setView('form')}
               onConfirm={(color) => {
                 setHexColor(color)
-                setPickerOpen(false)
+                setView('form')
               }}
+            />
+          )}
+          {view === 'brand' && (
+            <BrandSelectionView
+              brands={brandOptions}
+              onCancel={() => setView('form')}
+              onSelect={(selection) => {
+                setBrandSelection(selection)
+                setView('form')
+              }}
+              selected={brandSelection}
             />
           )}
         </div>
