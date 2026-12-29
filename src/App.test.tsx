@@ -7,6 +7,7 @@ import { mockSupplies } from './data/mockSupplies'
 import { INVENTORY_STORAGE_KEY } from './hooks/useInventory'
 import { WELCOME_STORAGE_KEY } from './hooks/useWelcomeScreen'
 import { getContrastColor } from './utils/contrast'
+import { createInventoryBackup } from './utils/inventoryBackup'
 import { sortByNuance } from './utils/sortByNuance'
 
 vi.mock('framer-motion', async () => {
@@ -23,7 +24,7 @@ vi.mock('framer-motion', async () => {
     onDragEnd?: unknown
     onAnimationComplete?: unknown
   }
-  const element = (tag: 'div' | 'article') => ({
+  const element = (tag: 'div' | 'article' | 'section') => ({
     children,
     animate,
     exit,
@@ -41,7 +42,11 @@ vi.mock('framer-motion', async () => {
   return {
     AnimatePresence: ({ children }: { children: ReactNode }) =>
       createElement(Fragment, null, children),
-    motion: { div: element('div'), article: element('article') },
+    motion: {
+      div: element('div'),
+      article: element('article'),
+      section: element('section'),
+    },
   }
 })
 
@@ -370,11 +375,59 @@ describe('welcome screen', () => {
 
     await openMenu()
     const items = [...container.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
-    expect(items).toEqual(['Inventaire', 'Welcome screen'])
+    expect(items).toEqual([
+      'Inventaire',
+      'Welcome screen',
+      'Exporter en JSON',
+      'Importer un JSON',
+    ])
     await clickButton('Inventaire')
     expect(container.querySelector('.welcome-page')).toBeNull()
     expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toHaveLength(mockSupplies.length)
+  })
+
+  it('imports a JSON file by merging or replacing without changing the storage key', async () => {
+    localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies.slice(0, 2)))
+    await renderApp()
+
+    const selectBackup = async (supplies: typeof mockSupplies, fileName: string) => {
+      await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]')?.click())
+      await clickButton('Importer un JSON')
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]')
+      expect(input).not.toBeNull()
+      if (!input) throw new Error('Backup file input missing')
+      const file = new File(
+        [JSON.stringify(createInventoryBackup(supplies))],
+        fileName,
+        { type: 'application/json' },
+      )
+      Object.defineProperty(file, 'text', {
+        value: async () => JSON.stringify(createInventoryBackup(supplies)),
+      })
+      Object.defineProperty(input, 'files', { configurable: true, value: [file] })
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        await Promise.resolve()
+      })
+    }
+
+    const updated = { ...mockSupplies[1], name: 'Nom importé' }
+    const added = { ...mockSupplies[2], id: 'imported-extra' }
+    await selectBackup([updated, added], 'fusion.json')
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('2 couleur(s) trouvée(s)')
+    await clickButton('Fusionner')
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual([
+      mockSupplies[0],
+      updated,
+      added,
+    ])
+
+    const replacement = [{ ...mockSupplies[3], id: 'replacement-only' }]
+    await selectBackup(replacement, 'remplacement.json')
+    await clickButton('Remplacer l’inventaire')
+    expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toEqual(replacement)
+    expect(localStorage.getItem('art-inventory:supplies')).not.toBeNull()
   })
 })
 

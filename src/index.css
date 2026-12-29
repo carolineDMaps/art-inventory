@@ -231,6 +231,12 @@ select:focus-visible {
   min-width: 150px;
 }
 
+.popover-divider {
+  height: 1px;
+  margin: 6px 8px;
+  background: rgb(245 242 237 / 18%);
+}
+
 .popover-item,
 .view-option {
   display: flex;
@@ -904,6 +910,110 @@ select:focus-visible {
   align-items: flex-end;
   justify-content: center;
   background: rgb(0 0 0 / 38%);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.backup-overlay {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 42%);
+  padding: 0 max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left));
+}
+
+.backup-dialog {
+  box-sizing: border-box;
+  width: min(100%, 448px);
+  margin-bottom: 12px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 28px;
+  background: #1A191C;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 28%);
+  color: #F5F2ED;
+  padding: 22px 24px max(24px, env(safe-area-inset-bottom));
+}
+
+.backup-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.backup-dialog-heading h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 400;
+}
+
+.backup-close {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgb(245 242 237 / 28%);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.backup-file-name,
+.backup-description,
+.backup-error {
+  margin: 0 0 14px;
+  color: rgb(245 242 237 / 78%);
+  overflow-wrap: anywhere;
+}
+
+.backup-error {
+  border-radius: 16px;
+  background: #2A292E;
+  color: #F5F2ED;
+  padding: 14px 16px;
+}
+
+.backup-primary,
+.backup-secondary {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.backup-primary {
+  border: 0;
+  background: #F5F2ED;
+  color: #18181B;
+}
+
+.backup-secondary {
+  border: 1px solid rgb(245 242 237 / 34%);
+  background: transparent;
+  color: #F5F2ED;
+}
+
+.backup-hint {
+  margin: 7px 10px 16px;
+  color: rgb(245 242 237 / 62%);
+  font-size: 0.82rem;
+  line-height: 1.35;
 }
 
 .supply-sheet {
