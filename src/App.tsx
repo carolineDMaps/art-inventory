@@ -8,7 +8,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { EditorialTitle } from './components/EditorialTitle'
 import { SupplyDetail } from './components/SupplyDetail'
 import { SupplyForm } from './components/SupplyForm'
@@ -16,9 +16,14 @@ import { WelcomeScreen } from './components/WelcomeScreen'
 import { mockSupplies } from './data/mockSupplies'
 import { useInventory } from './hooks/useInventory'
 import { useWelcomeScreen } from './hooks/useWelcomeScreen'
-import { createArtSupply } from './types/artSupply'
+import { createArtSupply, type ArtSupply } from './types/artSupply'
 import { getContrastColor } from './utils/contrast'
 import { filterSupplies } from './utils/filterSupplies'
+import {
+  createInventoryBackup,
+  mergeSuppliesById,
+  parseInventoryBackup,
+} from './utils/inventoryBackup'
 import { sortByNuance } from './utils/sortByNuance'
 
 type ViewMode = 'list' | 'grid'
@@ -37,9 +42,12 @@ function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
   const [newSupplyId, setNewSupplyId] = useState<string | null>(null)
+  const [pendingImport, setPendingImport] = useState<{ fileName: string; supplies: ArtSupply[] } | null>(null)
+  const [backupError, setBackupError] = useState<string | null>(null)
   const lastSelectedId = useRef<string | null>(null)
   const homeScrollPosition = useRef(0)
   const formTrigger = useRef<HTMLElement | null>(null)
+  const importInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 140)
@@ -94,6 +102,63 @@ function App() {
     setAnnouncement('Les huit pastels d’exemple ont été chargés.')
   }
 
+  const exportInventory = () => {
+    setOpenPopover(null)
+    const backup = createInventoryBackup(supplies)
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `art-inventory-${new Date().toISOString().slice(0, 10)}.json`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    setAnnouncement('La sauvegarde JSON a été téléchargée.')
+  }
+
+  const openImportPicker = () => {
+    setOpenPopover(null)
+    setBackupError(null)
+    importInput.current?.click()
+  }
+
+  const handleImportFile = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) return
+
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      setBackupError('Sélectionnez un fichier avec l’extension .json.')
+      return
+    }
+
+    try {
+      const importedSupplies = parseInventoryBackup(await file.text())
+      setPendingImport({ fileName: file.name, supplies: importedSupplies })
+      setBackupError(null)
+    } catch (error) {
+      setPendingImport(null)
+      setBackupError(error instanceof Error
+        ? error.message
+        : 'Impossible de lire ce fichier JSON.')
+    }
+  }
+
+  const closeImportDialog = () => {
+    setPendingImport(null)
+    setBackupError(null)
+  }
+
+  const applyImport = (mode: 'merge' | 'replace') => {
+    if (!pendingImport) return
+    setSupplies((current) => mode === 'merge'
+      ? mergeSuppliesById(current, pendingImport.supplies)
+      : pendingImport.supplies)
+    setAnnouncement(mode === 'merge'
+      ? `Fusion terminée : ${pendingImport.supplies.length} couleur(s) importée(s).`
+      : `Inventaire remplacé : ${pendingImport.supplies.length} couleur(s) importée(s).`)
+    closeImportDialog()
+  }
+
   const leaveWelcome = () => {
     welcome.dismiss()
     setWelcomeRequested(false)
@@ -129,6 +194,79 @@ function App() {
         />
       )}
     </AnimatePresence>
+  )
+
+  const backupControls = (
+    <>
+      <input
+        accept=".json,application/json"
+        aria-label="Choisir un fichier JSON à importer"
+        className="visually-hidden"
+        onChange={handleImportFile}
+        ref={importInput}
+        tabIndex={-1}
+        type="file"
+      />
+      <AnimatePresence>
+        {(pendingImport || backupError) && (
+          <motion.div
+            animate={{ opacity: 1 }}
+            className="backup-overlay"
+            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) closeImportDialog()
+            }}
+          >
+            <motion.section
+              animate={{ opacity: 1, y: 0 }}
+              aria-labelledby="backup-dialog-title"
+              aria-modal="true"
+              className="backup-dialog"
+              exit={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 24 }}
+              role={backupError ? 'alertdialog' : 'dialog'}
+              transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+            >
+              <div className="backup-dialog-heading">
+                <h2 id="backup-dialog-title">{backupError ? 'Import impossible' : 'Importer l’inventaire'}</h2>
+                <button
+                  aria-label="Fermer"
+                  className="backup-close"
+                  onClick={closeImportDialog}
+                  type="button"
+                >
+                  <X aria-hidden="true" size={20} />
+                </button>
+              </div>
+              {backupError ? (
+                <>
+                  <p className="backup-error" role="alert">{backupError}</p>
+                  <button className="backup-primary" onClick={closeImportDialog} type="button">
+                    Fermer
+                  </button>
+                </>
+              ) : pendingImport && (
+                <>
+                  <p className="backup-file-name">{pendingImport.fileName}</p>
+                  <p className="backup-description">
+                    {pendingImport.supplies.length} couleur(s) trouvée(s). Choisissez comment les ajouter à votre inventaire.
+                  </p>
+                  <button className="backup-primary" onClick={() => applyImport('merge')} type="button">
+                    Fusionner
+                  </button>
+                  <p className="backup-hint">Met à jour les couleurs ayant le même ID et conserve les autres.</p>
+                  <button className="backup-secondary" onClick={() => applyImport('replace')} type="button">
+                    Remplacer l’inventaire
+                  </button>
+                  <p className="backup-hint">Écrase l’inventaire local actuel.</p>
+                </>
+              )}
+            </motion.section>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   )
 
   if (selectedSupply) {
@@ -169,6 +307,8 @@ function App() {
       <WelcomeScreen
         onAddFirstColor={requestAdd}
         onExploreInventory={leaveWelcome}
+        onExportInventory={exportInventory}
+        onImportInventory={openImportPicker}
         onLoadSamples={
           supplies.length === 0
             ? () => {
@@ -180,6 +320,7 @@ function App() {
       />
       </div>
       {sheet}
+      {backupControls}
       </>
     )
   }
@@ -239,6 +380,23 @@ function App() {
               type="button"
             >
               Welcome screen
+            </button>
+            <div aria-hidden="true" className="popover-divider" />
+            <button
+              className="popover-item"
+              onClick={exportInventory}
+              role="menuitem"
+              type="button"
+            >
+              Exporter en JSON
+            </button>
+            <button
+              className="popover-item"
+              onClick={openImportPicker}
+              role="menuitem"
+              type="button"
+            >
+              Importer un JSON
             </button>
           </motion.div>
         )}
@@ -505,6 +663,7 @@ function App() {
       </p>
     </main>
     {sheet}
+    {backupControls}
     </>
   )
 }

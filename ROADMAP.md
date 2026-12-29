@@ -51,7 +51,7 @@
 ## Étape 6 — Burger Menu, Statistiques & Sauvegarde JSON
 - [ ] Créer le tiroir du Burger Menu (*Inventaire*, *Statistiques*, *Sauvegarde*)
 - [ ] Coder la vue **Statistiques** (total couleurs, alerte réassort `< 25%`, répartition par marque, ratio chaud/froid)
-- [ ] Coder les fonctions **Exporter en `.json`** et **Importer un `.json`**
+- [x] Coder les fonctions **Exporter en `.json`** et **Importer un `.json`**
 
 ## Étape 7 — Configuration PWA & Mise en ligne
 - [x] Configurer le build et le workflow GitHub Pages pour le sous-chemin `/art-inventory/`

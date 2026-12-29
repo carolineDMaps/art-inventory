@@ -20,12 +20,16 @@ const showcaseCards = SHOWCASE.flatMap((card) => {
 interface WelcomeScreenProps {
   onAddFirstColor: (trigger: HTMLButtonElement) => void
   onExploreInventory: () => void
+  onExportInventory: () => void
+  onImportInventory: () => void
   onLoadSamples?: () => void
 }
 
 export function WelcomeScreen({
   onAddFirstColor,
   onExploreInventory,
+  onExportInventory,
+  onImportInventory,
   onLoadSamples,
 }: WelcomeScreenProps) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -82,6 +86,29 @@ export function WelcomeScreen({
                         Charger 8 pastels d’exemple
                       </button>
                     )}
+                    <div aria-hidden="true" className="popover-divider" />
+                    <button
+                      className="popover-item"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        onExportInventory()
+                      }}
+                      role="menuitem"
+                      type="button"
+                    >
+                      Exporter en JSON
+                    </button>
+                    <button
+                      className="popover-item"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        onImportInventory()
+                      }}
+                      role="menuitem"
+                      type="button"
+                    >
+                      Importer un JSON
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
