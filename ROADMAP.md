@@ -49,6 +49,7 @@
 - [ ] Ajouter le bouton `Supprimer` avec confirmation dans le mode édition
 
 ## Étape 6 — Burger Menu, Statistiques & Sauvegarde JSON
+- [x] Créer le tiroir de navigation partagé (*Inventaire*, *Welcome screen*, export et import JSON)
 - [ ] Créer le tiroir du Burger Menu (*Inventaire*, *Statistiques*, *Sauvegarde*)
 - [ ] Coder la vue **Statistiques** (total couleurs, alerte réassort `< 25%`, répartition par marque, ratio chaud/froid)
 - [x] Coder les fonctions **Exporter en `.json`** et **Importer un `.json`**
