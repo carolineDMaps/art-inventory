@@ -372,9 +372,10 @@ describe('welcome screen', () => {
     await openMenu()
     await clickButton('Welcome screen')
     expect(container.querySelector('.welcome-page')).not.toBeNull()
+    expect(document.activeElement).toBe(container.querySelector('[aria-label="Ouvrir le menu"]'))
 
     await openMenu()
-    const items = [...container.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    const items = [...container.querySelectorAll('.drawer-item')].map((item) => item.textContent?.trim())
     expect(items).toEqual([
       'Inventaire',
       'Welcome screen',
@@ -383,8 +384,46 @@ describe('welcome screen', () => {
     ])
     await clickButton('Inventaire')
     expect(container.querySelector('.welcome-page')).toBeNull()
+    expect(document.activeElement).toBe(container.querySelector('[aria-label="Ouvrir le menu"]'))
     expect(container.querySelectorAll('.supply-card')).toHaveLength(mockSupplies.length)
     expect(JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) ?? '[]')).toHaveLength(mockSupplies.length)
+  })
+
+  it.each(['welcome', 'inventory'])('contains focus and restores it when closing the %s drawer', async (screen) => {
+    if (screen === 'inventory') localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(mockSupplies))
+    await renderApp()
+    document.body.style.overflow = 'auto'
+    const trigger = container.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]')
+    await act(async () => trigger?.click())
+
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"][aria-label="Navigation"]')
+    const close = dialog?.querySelector<HTMLButtonElement>('[aria-label="Fermer le menu"]')
+    const items = dialog?.querySelectorAll<HTMLButtonElement>('.drawer-item')
+    expect(dialog?.getAttribute('aria-modal')).toBe('true')
+    expect(document.body.style.overflow).toBe('hidden')
+    expect(document.activeElement).toBe(close)
+    expect(dialog?.querySelector('[aria-current="page"]')?.textContent?.trim())
+      .toBe(screen === 'welcome' ? 'Welcome screen' : 'Inventaire')
+    expect(items?.length).toBeGreaterThan(0)
+    const last = items?.[items.length - 1]
+    await act(async () => {
+      close?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Tab', shiftKey: true }))
+    })
+    expect(document.activeElement).toBe(last)
+    await act(async () => {
+      last?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Tab' }))
+    })
+    expect(document.activeElement).toBe(close)
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })))
+    expect(container.querySelector('[aria-label="Navigation"][role="dialog"]')).toBeNull()
+    expect(document.body.style.overflow).toBe('auto')
+    expect(document.activeElement).toBe(trigger)
+
+    await act(async () => trigger?.click())
+    await act(async () => container.querySelector<HTMLElement>('.drawer-overlay')?.click())
+    expect(container.querySelector('[aria-label="Navigation"][role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+    document.body.style.overflow = ''
   })
 
   it('imports a JSON file by merging or replacing without changing the storage key', async () => {

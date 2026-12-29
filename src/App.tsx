@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { EditorialTitle } from './components/EditorialTitle'
+import { NavigationDrawer } from './components/NavigationDrawer'
 import { SupplyDetail } from './components/SupplyDetail'
 import { SupplyForm } from './components/SupplyForm'
 import { WelcomeScreen } from './components/WelcomeScreen'
@@ -27,7 +28,7 @@ import {
 import { sortByNuance } from './utils/sortByNuance'
 
 type ViewMode = 'list' | 'grid'
-type OpenPopover = 'menu' | 'display' | null
+type OpenPopover = 'display' | null
 
 function App() {
   const { supplies, setSupplies } = useInventory()
@@ -37,6 +38,7 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [openPopover, setOpenPopover] = useState<OpenPopover>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -48,6 +50,7 @@ function App() {
   const homeScrollPosition = useRef(0)
   const formTrigger = useRef<HTMLElement | null>(null)
   const importInput = useRef<HTMLInputElement>(null)
+  const menuTrigger = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 140)
@@ -163,6 +166,43 @@ function App() {
     welcome.dismiss()
     setWelcomeRequested(false)
   }
+
+  const showWelcome = () => {
+    setOpenPopover(null)
+    setSearchOpen(false)
+    setSearchTerm('')
+    setWelcomeRequested(true)
+    window.scrollTo(0, 0)
+  }
+
+  const openMenu = (trigger: HTMLButtonElement) => {
+    menuTrigger.current = trigger
+    setOpenPopover(null)
+    setDrawerOpen(true)
+  }
+
+  const isWelcome = welcomeRequested || (supplies.length === 0 && !welcome.dismissed)
+  const drawer = drawerOpen && (
+    <NavigationDrawer
+      active={isWelcome ? 'welcome' : 'inventory'}
+      onClose={() => setDrawerOpen(false)}
+      onExport={exportInventory}
+      onImport={openImportPicker}
+      onInventory={() => {
+        setSearchOpen(false)
+        setSearchTerm('')
+        if (isWelcome) leaveWelcome()
+      }}
+      onLoadSamples={isWelcome && supplies.length === 0 ? () => {
+        leaveWelcome()
+        loadSamples()
+      } : undefined}
+      onWelcome={() => {
+        if (!isWelcome) showWelcome()
+      }}
+      returnFocus={menuTrigger.current}
+    />
+  )
 
   const sheet = (
     <AnimatePresence>
@@ -300,37 +340,21 @@ function App() {
     )
   }
 
-  if (welcomeRequested || (supplies.length === 0 && !welcome.dismissed)) {
+  if (isWelcome) {
     return (
       <>
-      <div inert={Boolean(formMode)}>
+      <div inert={Boolean(formMode) || drawerOpen}>
       <WelcomeScreen
         onAddFirstColor={requestAdd}
-        onExploreInventory={leaveWelcome}
-        onExportInventory={exportInventory}
-        onImportInventory={openImportPicker}
-        onLoadSamples={
-          supplies.length === 0
-            ? () => {
-                leaveWelcome()
-                loadSamples()
-              }
-            : undefined
-        }
+        menuOpen={drawerOpen}
+        onOpenMenu={openMenu}
       />
       </div>
+      {drawer}
       {sheet}
       {backupControls}
       </>
     )
-  }
-
-  const showWelcome = () => {
-    setOpenPopover(null)
-    setSearchOpen(false)
-    setSearchTerm('')
-    setWelcomeRequested(true)
-    window.scrollTo(0, 0)
   }
 
   const openSearch = () => {
@@ -342,65 +366,15 @@ function App() {
   const menuControl = (
     <div className="popover-anchor">
       <button
-        aria-expanded={openPopover === 'menu'}
+        aria-expanded={drawerOpen}
+        aria-haspopup="dialog"
         aria-label="Ouvrir le menu"
         className="toolbar-icon-button"
-        onClick={() => setOpenPopover(openPopover === 'menu' ? null : 'menu')}
+        onClick={(event) => openMenu(event.currentTarget)}
         type="button"
       >
         <Menu aria-hidden="true" size={28} strokeWidth={2.5} />
       </button>
-      <AnimatePresence>
-        {openPopover === 'menu' && (
-          <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            className="toolbar-popover menu-popover"
-            exit={{ opacity: 0, y: -4 }}
-            initial={{ opacity: 0, y: -4 }}
-            role="menu"
-            transition={{ duration: 0.16 }}
-          >
-            <button
-              aria-current="page"
-              className="popover-item is-selected"
-              onClick={() => {
-                setOpenPopover(null)
-                setSearchOpen(false)
-                setSearchTerm('')
-              }}
-              role="menuitem"
-              type="button"
-            >
-              Inventaire
-            </button>
-            <button
-              className="popover-item"
-              onClick={showWelcome}
-              role="menuitem"
-              type="button"
-            >
-              Welcome screen
-            </button>
-            <div aria-hidden="true" className="popover-divider" />
-            <button
-              className="popover-item"
-              onClick={exportInventory}
-              role="menuitem"
-              type="button"
-            >
-              Exporter en JSON
-            </button>
-            <button
-              className="popover-item"
-              onClick={openImportPicker}
-              role="menuitem"
-              type="button"
-            >
-              Importer un JSON
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   )
 
@@ -478,7 +452,7 @@ function App() {
 
   return (
     <>
-    <main className="home-page" inert={Boolean(formMode)}>
+    <main className="home-page" inert={Boolean(formMode) || drawerOpen}>
       <div className="home-content">
         <header className="editorial-header">
           <div aria-hidden={isScrolled} className="masthead-menu" inert={isScrolled}>
@@ -662,6 +636,7 @@ function App() {
         {announcement}
       </p>
     </main>
+    {drawer}
     {sheet}
     {backupControls}
     </>

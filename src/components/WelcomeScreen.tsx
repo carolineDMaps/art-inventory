@@ -1,6 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { Menu, Plus } from 'lucide-react'
-import { useState } from 'react'
 import twoPastelsSvg from '../assets/Illustration_two-pastels.svg?raw'
 import { mockSupplies } from '../data/mockSupplies'
 import { getContrastColor } from '../utils/contrast'
@@ -19,100 +18,30 @@ const showcaseCards = SHOWCASE.flatMap((card) => {
 
 interface WelcomeScreenProps {
   onAddFirstColor: (trigger: HTMLButtonElement) => void
-  onExploreInventory: () => void
-  onExportInventory: () => void
-  onImportInventory: () => void
-  onLoadSamples?: () => void
+  onOpenMenu: (trigger: HTMLButtonElement) => void
+  menuOpen: boolean
 }
 
 export function WelcomeScreen({
   onAddFirstColor,
-  onExploreInventory,
-  onExportInventory,
-  onImportInventory,
-  onLoadSamples,
+  onOpenMenu,
+  menuOpen,
 }: WelcomeScreenProps) {
-  const [menuOpen, setMenuOpen] = useState(false)
-
   return (
     <main className="home-page welcome-page">
       <div className="home-content">
         <header className="editorial-header">
           <div className="masthead-menu">
-            <div className="popover-anchor">
-              <button
-                aria-expanded={menuOpen}
-                aria-label="Ouvrir le menu"
-                className="toolbar-icon-button"
-                onClick={() => setMenuOpen(!menuOpen)}
-                type="button"
-              >
-                <Menu aria-hidden="true" size={28} strokeWidth={2.5} />
-              </button>
-              <AnimatePresence>
-                {menuOpen && (
-                  <motion.div
-                    animate={{ opacity: 1, y: 0 }}
-                    className="toolbar-popover menu-popover"
-                    exit={{ opacity: 0, y: -4 }}
-                    initial={{ opacity: 0, y: -4 }}
-                    role="menu"
-                    transition={{ duration: 0.16 }}
-                  >
-                    <button
-                      className="popover-item"
-                      onClick={onExploreInventory}
-                      role="menuitem"
-                      type="button"
-                    >
-                      Inventaire
-                    </button>
-                    <button
-                      aria-current="page"
-                      className="popover-item is-selected"
-                      onClick={() => setMenuOpen(false)}
-                      role="menuitem"
-                      type="button"
-                    >
-                      Welcome screen
-                    </button>
-                    {onLoadSamples && (
-                      <button
-                        className="popover-item"
-                        onClick={onLoadSamples}
-                        role="menuitem"
-                        type="button"
-                      >
-                        Charger 8 pastels d’exemple
-                      </button>
-                    )}
-                    <div aria-hidden="true" className="popover-divider" />
-                    <button
-                      className="popover-item"
-                      onClick={() => {
-                        setMenuOpen(false)
-                        onExportInventory()
-                      }}
-                      role="menuitem"
-                      type="button"
-                    >
-                      Exporter en JSON
-                    </button>
-                    <button
-                      className="popover-item"
-                      onClick={() => {
-                        setMenuOpen(false)
-                        onImportInventory()
-                      }}
-                      role="menuitem"
-                      type="button"
-                    >
-                      Importer un JSON
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <button
+              aria-expanded={menuOpen}
+              aria-haspopup="dialog"
+              aria-label="Ouvrir le menu"
+              className="toolbar-icon-button"
+              onClick={(event) => onOpenMenu(event.currentTarget)}
+              type="button"
+            >
+              <Menu aria-hidden="true" size={28} strokeWidth={2.5} />
+            </button>
           </div>
           <EditorialTitle />
         </header>
